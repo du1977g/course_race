@@ -32,7 +32,7 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <script>
 (()=>{
 const startLineY=.87;
-const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',x:.5,y:startLineY,side:1,dist:0,human:true},{name:'Blue',color:'#529dff',sail:'USA 21',x:.52,y:startLineY,side:1,dist:0,ai:6},{name:'Coral',color:'#ff7f50',sail:'AUS 14',x:.48,y:startLineY,side:1,dist:0,ai:12},{name:'Violet',color:'#bd9cff',sail:'NZL 03',x:.54,y:startLineY,side:1,dist:0,ai:18}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
+const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'Blue',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0,ai:6},{name:'Coral',color:'#ff7f50',sail:'AUS 14',y:startLineY,side:1,dist:0,ai:12},{name:'Violet',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0,ai:18}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
 const closeHauledAngle=55;
 let raceFrames=[],replaying=false,replayTimer=0,replayStarted=0,replayIndex=0,replayTrails=[],finishPlace=null;
 function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,finishAt:boat.finishAt,turning:boat.turning,trailLength:boat.trail.length}))});}
@@ -90,7 +90,13 @@ for(let gridX=Math.floor(mapLeft/34)*34;gridX<=mapRight;gridX+=34){ctx.beginPath
 ctx.setLineDash([]);
 // course and start line
 const left=w*.445,right=w*.555,top=h*finishLine.y,bottom=h*startLineY,mark=w*finishLine.left;ctx.strokeStyle='#176ad1';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(mark,top);ctx.lineTo(w*finishLine.right,top);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#176ad1';ctx.beginPath();ctx.arc(mark,top,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#24517d';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText('WINDWARD MARK',mark,top-12);ctx.beginPath();ctx.arc(w*finishLine.right,top,4,0,Math.PI*2);ctx.fill();ctx.fillText('FINISH',(mark+w*finishLine.right)/2,top+19);
-ctx.strokeStyle='#376da6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle='#376da6';ctx.beginPath();ctx.moveTo(left,bottom-6);ctx.lineTo(left+7,bottom);ctx.lineTo(left,bottom+6);ctx.fill();ctx.fillStyle='#376da6';ctx.beginPath();ctx.moveTo(right,bottom-6);ctx.lineTo(right-7,bottom);ctx.lineTo(right,bottom+6);ctx.fill();ctx.fillStyle='#41658a';ctx.font='9px Manrope';ctx.textAlign='center';ctx.fillText('START LINE',w*.5,bottom+19);
+ctx.strokeStyle='#376da6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle='#376da6';
+for(const x of [left,right]){
+  ctx.beginPath();
+  ctx.arc(x,bottom,6,0,Math.PI*2);
+  ctx.fill();
+}
+ctx.fillStyle='#41658a';ctx.font='9px Manrope';ctx.textAlign='center';ctx.fillText('START LINE',w*.5,bottom+19);
 // wind vectors
 // wind is reported as the compass bearing it comes FROM; course arrows show
 // the flow TO. A northerly wind therefore flows down-screen to the start.
@@ -132,8 +138,15 @@ const heading=leader.heading??(wind-leader.side*closeHauledAngle)*Math.PI/180;
 const bowX=leader.x*width+12*Math.sin(heading),bowY=leader.y*height-12*Math.cos(heading);
 const angle=wind*Math.PI/180,length=2*Math.hypot(width,height);
 const offsetX=Math.cos(angle)*length,offsetY=Math.sin(angle)*length;
-ctx.save();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.setLineDash([4,6]);
-ctx.beginPath();ctx.moveTo(bowX-offsetX,bowY-offsetY);ctx.lineTo(bowX+offsetX,bowY+offsetY);ctx.strokeStyle='#648bb5';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+ctx.save();
+ctx.strokeStyle='#9ed2ef';
+ctx.lineWidth=1.5;
+ctx.setLineDash([4,6]);
+ctx.beginPath();
+ctx.moveTo(bowX-offsetX,bowY-offsetY);
+ctx.lineTo(bowX+offsetX,bowY+offsetY);
+ctx.stroke();
+ctx.restore();
 }
 function courseTargetX(boat){const progress=Math.max(0,Math.min(1,(boat.y-.4)/.47));return finishLine.left+(finishLine.right-finishLine.left)*(boat.finishTarget??.5)+(boat.routeBias??0)*progress;}
 function beginTack(boat,targetHeading){
@@ -241,10 +254,18 @@ beginTack(boat,crossingX<finishLine.left?Math.PI/2:-Math.PI/2);
 boat.trail.push({x:boat.x,y:boat.y});
 }
 function frame(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000||0),viewW=canvas.clientWidth,viewH=canvas.clientHeight;last=now;t=(now-startAt)/1000;updateWind();boats.forEach(b=>advanceBoat(b,dt,viewH/viewW));recordRaceFrame();if(boats[0].finishAt!=null){running=false;clearInterval(interval);finished=true;finishPlace=rankedBoats().indexOf(boats[0])+1;toast(finishPlace+'位でフィニッシュ！')}updateRaceButton();draw();}
-function startRace(){if(running)return;stopReplay();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.x=[.50,.52,.48,.54][i];b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.recovering=false;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function randomizeStartPositions(){
+  const positions=[.48,.50,.52,.54];
+  for(let i=positions.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [positions[i],positions[j]]=[positions[j],positions[i]];
+  }
+  boats.forEach((boat,i)=>{boat.x=positions[i];});
+}
+function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.recovering=false;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生停止（×4）':'リプレイ ×4';const turning=running&&boats[0].turning;const assisted=running&&boats[0].finishRoute;$('tack').disabled=Boolean(turning||assisted);$('tack').textContent=!running?'レース開始':turning?'タック中…':assisted?'フィニッシュへ自動操舵中…':'タック';}
 function raceAction(){if(running)tack();else startRace();}
 function tack(){if(!running||boats[0].finishRoute||!beginTack(boats[0]))return;$('tack').disabled=true;$('tack').textContent='タック中…';toast('タック！ '+(boats[0].side===1?'スターボード':'ポート')+'へ');draw()}
-$('replay').addEventListener('click',()=>{if(replaying)stopReplay();else startReplay();});$('tack').addEventListener('click',raceAction);window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)raceAction()}});resetWindSequence();updateWind();fit();
+$('replay').addEventListener('click',()=>{if(replaying)stopReplay();else startReplay();});$('tack').addEventListener('click',raceAction);window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)raceAction()}});randomizeStartPositions();resetWindSequence();updateWind();fit();
 })();
 </script></body></html>
