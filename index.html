@@ -45,7 +45,7 @@ const leftCourseEdge=.05,rightCourseEdge=.95;
 const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'Blue',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0,ai:6},{name:'Coral',color:'#ff7f50',sail:'AUS 14',y:startLineY,side:1,dist:0,ai:12},{name:'Violet',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0,ai:18}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
 const closeHauledAngle=55;
 let raceFrames=[],replaying=false,replayTimer=0,replayStarted=0,replayPosition=0,replayPaused=false,replayIndex=0,replayTrails=[],finishPlace=null;
-function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,finishAt:boat.finishAt,turning:boat.turning,trailLength:boat.trail.length}))});}
+function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,finishAt:boat.finishAt,turning:boat.turning,starboardCallUntil:boat.starboardCallUntil,trailLength:boat.trail.length}))});}
 function applyReplayFrame(snapshot){t=snapshot.time;wind=snapshot.wind;speed=snapshot.speed;snapshot.boats.forEach((state,index)=>{const {trailLength,...position}=state;Object.assign(boats[index],position);boats[index].trail=replayTrails[index].slice(0,trailLength);});}
 function stopReplay(){
 if(!replaying)return;
@@ -144,9 +144,26 @@ boats.forEach((boat,index)=>{if(!boat.trail||boat.trail.length<2)return;ctx.stro
 ctx.restore();
 drawLeaderLine(w,h);
 boats.forEach((b,i)=>{const bx=b.x*w,by=b.y*h,angle=b.heading??(wind-b.side*closeHauledAngle)*Math.PI/180;ctx.save();ctx.translate(bx,by);ctx.rotate(angle);ctx.shadowColor=b.color;ctx.shadowBlur=b.human?14:7;ctx.fillStyle=b.color;ctx.beginPath();hullOutline.forEach(([x,y],index)=>{if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#000000';ctx.lineWidth=hullStrokeWidth;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle='#071c2b';ctx.beginPath();ctx.arc(0,0,boatDotRadius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#173b60';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText(b.human?'YOU':b.name.toUpperCase(),bx,by+19);if(b.human){ctx.strokeStyle=b.color+'66';ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.stroke()}});
+boats.forEach(boat=>drawStarboardCall(boat,w,h,mapLeft,mapTop,mapRight));
 ctx.restore();
 // finish indicator
 if(finished){ctx.fillStyle='#fffffff0';ctx.fillRect(0,0,w,h);ctx.textAlign='center';ctx.fillStyle='#176ad1';ctx.font='800 24px Manrope';ctx.fillText('FINISH',w/2,h/2-4);ctx.fillStyle='#41658a';ctx.font='12px Manrope';ctx.font='800 22px Manrope';ctx.fillText(finishPlace+'位でゴール',w/2,h/2+28)}
+}
+function drawStarboardCall(boat,width,height,mapLeft,mapTop,mapRight){
+if(!(boat.starboardCallUntil>t))return;
+const anchorX=boat.x*width;
+const x=Math.max(mapLeft+3,Math.min(mapRight-55,anchorX-26));
+const y=Math.max(mapTop+3,boat.y*height-42);
+const tailX=Math.max(x+8,Math.min(x+44,anchorX));
+ctx.save();
+ctx.fillStyle='#ffffff';ctx.strokeStyle='#173b60';ctx.lineWidth=1;
+ctx.beginPath();ctx.roundRect(x,y,52,22,6);ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.moveTo(tailX-4,y+21);ctx.lineTo(tailX,y+28);ctx.lineTo(tailX+4,y+21);
+ctx.fill();ctx.stroke();
+ctx.fillStyle='#173b60';ctx.font='700 10px sans-serif';
+ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText('スタボー',x+26,y+11);
+ctx.restore();
 }
 function resetWindSequence(){randomizeCourse();wind=windRandom()*60-30;windFrom=wind;windTarget=windRandom()*60-30;windStart=0;windDuration=4+windRandom()*5;windSpeedPhase=windRandom()*Math.PI*2;windSpeedRate=.12+windRandom()*.1;}
 function updateWind(){const seconds=t;if(seconds>=windStart+windDuration){windFrom=wind;windTarget=windRandom()*60-30;windStart=seconds;windDuration=4+windRandom()*5}const p=Math.max(0,Math.min(1,(seconds-windStart)/windDuration)),smooth=p*p*(3-2*p);wind=windFrom+(windTarget-windFrom)*smooth;speed=11.5+1.3*Math.sin(seconds*windSpeedRate+windSpeedPhase)+.4*Math.sin(seconds*.55+windSpeedPhase);}
@@ -278,6 +295,7 @@ const {boat,heading,vx,vy}=port;
 const sin=Math.sin(heading),cos=Math.cos(heading);
 const starboard=motions.filter(other=>other.boat.side===1&&other.boat.finishAt==null);
 const horizon=4;
+const conflicts=new Set();
 let bestFactor=0,bestTime=0;
 for(const factor of [1,.75,.5,.25,0]){
 let firstContact=Infinity;
@@ -287,6 +305,13 @@ const relativeX=other.vx-vx*factor,relativeY=other.vy-vy*factor;
 const contact=hullContactTime(x*cos+y*sin,y*cos-x*sin,
 relativeX*cos+relativeY*sin,relativeY*cos-relativeX*sin,horizon);
 firstContact=Math.min(firstContact,contact);
+if(factor===1&&contact!==Infinity)conflicts.add(other.boat);
+}
+if(factor===1){
+for(const other of conflicts){
+if(!boat.starboardConflicts?.has(other))other.starboardCallUntil=t+2;
+}
+boat.starboardConflicts=conflicts;
 }
 if(firstContact===Infinity)return factor;
 if(firstContact>bestTime){
@@ -332,8 +357,13 @@ const heading=steerBoat(boat,dt,aspect);
 const pixelsPerSecond=heading===undefined?0:velocity*height;
 return {boat,heading,vx:pixelsPerSecond*Math.sin(heading??0),vy:-pixelsPerSecond*Math.cos(heading??0)};
 });
-const speeds=motions.map(motion=>motion.heading!==undefined&&motion.boat.side===-1
-?velocity*portSpeedFactor(motion,motions,width,height):velocity);
+const speeds=motions.map(motion=>{
+if(motion.heading!==undefined&&motion.boat.side===-1){
+return velocity*portSpeedFactor(motion,motions,width,height);
+}
+motion.boat.starboardConflicts=null;
+return velocity;
+});
 motions.forEach(({boat,heading},index)=>{
 if(heading!==undefined)moveBoat(boat,heading,speeds[index],dt,aspect);
 });
@@ -347,7 +377,7 @@ function randomizeStartPositions(){
   }
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
-function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.starboardCallUntil=0;b.starboardConflicts=null;b.finishRoute=null;b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生終了':'リプレイ ×4';
 for(const id of ['replayBack','replayPause','replayForward'])$(id).hidden=!replaying;
 $('replayPause').textContent=replayPaused?'再開':'一時停止';
