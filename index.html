@@ -10,14 +10,21 @@
 .zoom-controls{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}.zoom-controls button{min-width:44px;min-height:44px;border:1px solid #427283;border-radius:8px;background:#102f42;color:#edf5f6;font-size:18px;touch-action:manipulation;cursor:pointer}.zoom-controls button:disabled{opacity:.45}.zoom-controls #zoomReset{font-size:13px}
 :root{--navy:#f5f9ff;--panel:#ffffff;--panel2:#edf5ff;--line:#c7daee;--muted:#58738e;--white:#173b60;--aqua:#176ad1;--orange:#b96b22;--green:#246fba}
 body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo{background:#e7f1ff;border-color:#b9d3f3;color:#176ad1}.dot{background:#176ad1;box-shadow:0 0 8px #176ad133}.btn{background:#ffffff;color:#24517d}.btn.primary,.tackbtn{background:#176ad1;color:#ffffff;border-color:#176ad1}.race-card,.side-card{background:#ffffff;box-shadow:0 12px 32px #215ca012}.race-head,.chartbottom,.metric,.course-controls{border-color:#d3e2f2}.canvas-wrap{background:#f3f8ff}.canvas-note{background:#ffffffed;border-color:#bfd6ef;color:#3d638a}.course-controls{background:#f2f7fd}.tackmeta{color:#58738e}.row{background:#f7faff;border-color:#d5e3f2}.row.me{background:#e9f3ff;border-color:#7bafea}.rank{color:#58738e}.distance{color:#176ad1}.control{background:#f0f6ff;border-color:#b8d3f2}.foot{color:#58738e}.toast{background:#ffffff;color:#173b60;border-color:#96bce8;box-shadow:0 5px 20px #215ca01a}.zoom-controls button{background:#ffffff;color:#176ad1;border-color:#a6c7eb}.tackbtn{box-shadow:0 5px 18px #176ad126}
-.map-ranking{position:absolute;top:12px;left:12px;z-index:2;width:112px;padding:10px 8px;background:#ffffffed;border:1px solid #bfd6ef;border-radius:10px;box-shadow:0 3px 12px #215ca012;pointer-events:none}.map-ranking>b{display:block;color:#41658a;font-size:11px;margin-bottom:6px}.map-ranking ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}.map-ranking li{display:flex;align-items:center;gap:5px;min-height:30px;font-size:10px;color:#173b60}.map-ranking li.me{background:#e9f3ff;border-radius:5px;font-weight:800}.map-ranking .place{width:14px;text-align:center;font-family:'DM Mono',monospace}.map-ranking svg{width:18px;height:24px;flex-shrink:0}@media(max-width:500px){.map-ranking{left:8px;top:8px;width:100px;padding:8px 6px}}
+.map-ranking{padding:10px 12px;background:#fff;border:1px solid #bfd6ef;border-radius:10px;box-shadow:0 3px 12px #215ca012}
+.map-ranking>b{display:block;color:#41658a;font-size:11px;margin-bottom:6px}
+.map-ranking ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.map-ranking li{display:flex;align-items:center;gap:5px;min-height:30px;padding:0 6px;font-size:10px;color:#173b60}
+.map-ranking li.me{background:#e9f3ff;border-radius:5px;font-weight:800}
+.map-ranking .place{width:14px;text-align:center;font-family:'DM Mono',monospace}
+.map-ranking svg{width:18px;height:24px;flex-shrink:0}
 .replay-button{position:absolute;top:64px;right:12px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid #176ad1;border-radius:8px;background:#ffffff;color:#176ad1;font-weight:700;cursor:pointer;touch-action:manipulation}.replay-button[hidden]{display:none}
 </style>
 </head>
 <body><main class="shell">
 
 <section class="title-row"><div><h2>風を読め。先にマークへ。</h2></div></section>
-<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><aside class="map-ranking" aria-label="現在の順位"><b>順位</b><ol id="raceRanking"></ol></aside><div class="zoom-controls" role="group" aria-label="コースの拡大縮小"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" aria-label="等倍でコース全体を表示">1×</button><button id="zoomIn" aria-label="拡大">＋</button></div><button class="tackbtn" id="tack">レース開始　→</button><button class="replay-button" id="replay" hidden>リプレイ ×4</button></div></section>
+<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="zoom-controls" role="group" aria-label="コースの拡大縮小"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" aria-label="等倍でコース全体を表示">1×</button><button id="zoomIn" aria-label="拡大">＋</button></div><button class="tackbtn" id="tack">レース開始　→</button><button class="replay-button" id="replay" hidden>リプレイ ×4</button></div></section>
+<aside class="map-ranking" aria-label="現在の順位"><b>順位</b><ol id="raceRanking"></ol></aside>
 </div>
 </main><div class="toast" id="toast"></div>
 <script>
