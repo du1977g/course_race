@@ -165,39 +165,23 @@ if(boat.turnElapsed>=1-1e-9){boat.turning=false;boat.heading=target;}
 }
 function finishApproach(boat,heading,aspect){
 const remaining=boat.y-finishLine.y;
-const nearestX=Math.max(finishLine.left,Math.min(finishLine.right,boat.x));
-if(remaining<=0||Math.hypot((boat.x-nearestX)/aspect,remaining)>=(startLineY-finishLine.y)*.1)return null;
+if(remaining<=0||remaining>(startLineY-finishLine.y)*.1)return null;
 const intercept=boat.x+Math.tan(heading)*remaining*aspect;
-if(Math.cos(heading)>0&&intercept>=finishLine.left&&intercept<=finishLine.right)return null;
+if(intercept>=finishLine.left&&intercept<=finishLine.right)return null;
+const oppositeHeading=(wind+boat.side*closeHauledAngle)*Math.PI/180;
+const oppositeIntercept=boat.x+Math.tan(oppositeHeading)*remaining*aspect;
+if(oppositeIntercept>=finishLine.left&&oppositeIntercept<=finishLine.right)return null;
 const inset=(finishLine.right-finishLine.left)*.02;
 const candidates=[finishLine.left+inset,(finishLine.left+finishLine.right)/2,finishLine.right-inset];
 const valid=candidates.map(target=>Math.atan2((target-boat.x)/aspect,remaining)).filter(angle=>{const relative=((angle*180/Math.PI-wind+540)%360)-180;return Math.abs(relative)>=closeHauledAngle&&Math.sign(relative)===-boat.side;});
 valid.sort((first,second)=>Math.abs(first-heading)-Math.abs(second-heading));
 return valid[0]??null;
 }
-function playerFinishHeading(boat,heading,aspect){
-const remaining=boat.y-finishLine.y;
-if(boat.finishRoute==='extension')return boat.x<finishLine.left?Math.PI/2:-Math.PI/2;
-const center=(finishLine.left+finishLine.right)/2;
-if(boat.finishRoute==='direct')return Math.atan2((center-boat.x)/aspect,remaining);
-if(remaining>(startLineY-finishLine.y)*.1)return heading;
-
-const intercept=boat.x+Math.tan(heading)*remaining*aspect;
-if(intercept>=finishLine.left&&intercept<=finishLine.right)return heading;
-const oppositeHeading=(wind+boat.side*closeHauledAngle)*Math.PI/180;
-const oppositeIntercept=boat.x+Math.tan(oppositeHeading)*remaining*aspect;
-const oppositeReaches=oppositeIntercept>=finishLine.left&&oppositeIntercept<=finishLine.right;
-const sailingAway=intercept<finishLine.left?intercept<boat.x&&boat.x<=finishLine.left:intercept>boat.x&&boat.x>=finishLine.right;
-if(oppositeReaches||sailingAway)return heading;
-
-boat.finishRoute='direct';
-return Math.atan2((center-boat.x)/aspect,remaining);
-}
 function advanceBoat(boat,dt,aspect){
 if(boat.finishAt!=null)return;
 if(boat.turning){advanceTurn(boat,dt);return;}
 if(!boat.trail)boat.trail=[{x:boat.x,y:boat.y}];
-if(!boat.human){
+if(!boat.human&&boat.finishRoute!=='extension'){
 boat.ai=Math.max(0,(boat.ai??0)-dt);
 boat.decisionIn=Math.max(0,(boat.decisionIn??0)-dt);
 const remaining=Math.max(0,boat.y-finishLine.y);
@@ -218,18 +202,22 @@ if(boat.ai===0&&(approachingLeft||approachingRight||atBoundary)&&finishApproach(
 }
 }
 if(boat.turning){advanceTurn(boat,dt);return;}
-let heading=(wind-boat.side*closeHauledAngle)*Math.PI/180;
+const closeHauledHeading=(wind-boat.side*closeHauledAngle)*Math.PI/180;
+let heading=closeHauledHeading;
 const velocity=.0167*(speed/12);
-if(!boat.human){
-if(boat.y<=finishLine.y)boat.recovering=true;
-if(boat.recovering&&boat.y>=finishLine.y+.05)boat.recovering=false;
-const targetX=courseTargetX(boat);
-const targetY=boat.recovering?finishLine.y+.07:finishLine.y;
-const desired=Math.atan2((targetX-boat.x)/aspect,boat.y-targetY);
+if(boat.finishRoute==='extension'){
+heading=boat.x<finishLine.left?Math.PI/2:-Math.PI/2;
+}else{
+const approach=finishApproach(boat,closeHauledHeading,aspect);
+boat.finishRoute=approach===null?null:'direct';
+if(approach!==null){
+heading=approach;
+}else if(!boat.human){
+const desired=Math.atan2((courseTargetX(boat)-boat.x)/aspect,boat.y-finishLine.y);
 const relative=((desired*180/Math.PI-wind+540)%360)-180;
-if(boat.recovering||(Math.abs(relative)>=closeHauledAngle&&Math.sign(relative)===-boat.side))heading=desired;
+if(Math.abs(relative)>=closeHauledAngle&&Math.sign(relative)===-boat.side)heading=desired;
 }
-heading=boat.human?playerFinishHeading(boat,heading,aspect):finishApproach(boat,heading,aspect)??heading;
+}
 boat.heading=heading;
 const previousX=boat.x,previousY=boat.y;
 boat.x=Math.max(.05,Math.min(.95,boat.x+Math.sin(heading)*velocity*aspect*dt));
@@ -246,7 +234,7 @@ const fraction=(previousY-finishLine.y)/(previousY-boat.y);
 const crossingX=previousX+(boat.x-previousX)*fraction;
 if(crossingX>=finishLine.left&&crossingX<=finishLine.right){
 boat.x=crossingX;boat.y=finishLine.y;boat.finishAt=t-dt+fraction*dt;
-}else if(boat.human){
+}else{
 boat.x=crossingX;boat.y=finishLine.y;boat.finishRoute='extension';
 beginTack(boat,crossingX<finishLine.left?Math.PI/2:-Math.PI/2);
 }
@@ -262,7 +250,7 @@ function randomizeStartPositions(){
   }
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
-function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.recovering=false;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生停止（×4）':'リプレイ ×4';const turning=running&&boats[0].turning;const assisted=running&&boats[0].finishRoute;$('tack').disabled=Boolean(turning||assisted);$('tack').textContent=!running?'レース開始':turning?'タック中…':assisted?'フィニッシュへ自動操舵中…':'タック';}
 function raceAction(){if(running)tack();else startRace();}
 function tack(){if(!running||boats[0].finishRoute||!beginTack(boats[0]))return;$('tack').disabled=true;$('tack').textContent='タック中…';toast('タック！ '+(boats[0].side===1?'スターボード':'ポート')+'へ');draw()}
