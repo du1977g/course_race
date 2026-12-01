@@ -10,13 +10,12 @@
 .zoom-controls{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}.zoom-controls button{min-width:44px;min-height:44px;border:1px solid #427283;border-radius:8px;background:#102f42;color:#edf5f6;font-size:18px;touch-action:manipulation;cursor:pointer}.zoom-controls button:disabled{opacity:.45}.zoom-controls #zoomReset{font-size:13px}
 :root{--navy:#f5f9ff;--panel:#ffffff;--panel2:#edf5ff;--line:#c7daee;--muted:#58738e;--white:#173b60;--aqua:#176ad1;--orange:#b96b22;--green:#246fba}
 body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo{background:#e7f1ff;border-color:#b9d3f3;color:#176ad1}.dot{background:#176ad1;box-shadow:0 0 8px #176ad133}.btn{background:#ffffff;color:#24517d}.btn.primary,.tackbtn{background:#176ad1;color:#ffffff;border-color:#176ad1}.race-card,.side-card{background:#ffffff;box-shadow:0 12px 32px #215ca012}.race-head,.chartbottom,.metric,.course-controls{border-color:#d3e2f2}.canvas-wrap{background:#f3f8ff}.canvas-note{background:#ffffffed;border-color:#bfd6ef;color:#3d638a}.course-controls{background:#f2f7fd}.tackmeta{color:#58738e}.row{background:#f7faff;border-color:#d5e3f2}.row.me{background:#e9f3ff;border-color:#7bafea}.rank{color:#58738e}.distance{color:#176ad1}.control{background:#f0f6ff;border-color:#b8d3f2}.foot{color:#58738e}.toast{background:#ffffff;color:#173b60;border-color:#96bce8;box-shadow:0 5px 20px #215ca01a}.zoom-controls button{background:#ffffff;color:#176ad1;border-color:#a6c7eb}.tackbtn{box-shadow:0 5px 18px #176ad126}
-.map-ranking{padding:10px 12px;background:#fff;border:1px solid #bfd6ef;border-radius:10px;box-shadow:0 3px 12px #215ca012}
-.map-ranking>b{display:block;color:#41658a;font-size:11px;margin-bottom:6px}
+.map-ranking{padding:4px 12px;background:#fff;border:1px solid #bfd6ef;border-radius:10px;box-shadow:0 3px 12px #215ca012}
 .map-ranking ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:40px}
-.map-ranking li{position:relative;display:grid;justify-items:center;gap:3px;padding:4px 0;font-size:10px;color:#173b60;white-space:nowrap}
+.map-ranking li{position:relative;display:grid;justify-items:center;gap:1px;padding:2px 0;font-size:10px;color:#173b60;white-space:nowrap}
 .map-ranking li.me{background:#e9f3ff;border-radius:5px;font-weight:800}
-.map-ranking .place{font-family:'DM Mono',monospace}
-.map-ranking svg{width:18px;height:24px}
+.map-ranking .place{font-size:12px;font-weight:700;line-height:1.2}
+.map-ranking svg{width:14px;height:18px}
 .map-ranking .boat-gap{position:absolute;top:50%;left:calc(100% + 20px);transform:translate(-50%,-50%);color:#41658a;font-size:10px;font-weight:400;font-variant-numeric:tabular-nums}
 .replay-controls{position:absolute;top:64px;right:12px;z-index:2;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .replay-button{pointer-events:auto;min-height:44px;padding:8px 12px;border:1px solid #176ad1;border-radius:8px;background:#ffffff;color:#176ad1;font-weight:700;cursor:pointer;touch-action:manipulation}.replay-button[hidden]{display:none}
@@ -32,7 +31,7 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <button class="replay-button" id="replay" hidden>リプレイ ×4</button>
 </div></div></section>
 <button class="tackbtn" id="tack">レース開始</button>
-<aside class="map-ranking" aria-label="現在の順位"><b>順位</b><ol id="raceRanking"></ol></aside>
+<aside class="map-ranking" aria-label="現在の順位"><ol id="raceRanking" role="list"></ol></aside>
 </div>
 </main><div class="toast" id="toast"></div>
 <script>
@@ -153,7 +152,7 @@ const ordered=rankedBoats(),key=ordered.map(boat=>boat.sail).join('|');
 if(key!==rankingOrder){
 rankingOrder=key;
 const ranking=$('raceRanking');
-ranking.innerHTML=ordered.map((boat,index)=>`<li class="${boat.human?'me':''}"><span class="place" aria-label="${index+1}位">${index+1}</span><svg viewBox="-10 -14 20 26" aria-hidden="true"><path d="M0 -12 L7 8 L0 5 L-7 8 Z" fill="${boat.color}" stroke="#000000" stroke-width="1.2"/></svg><span>${boat.human?'YOU':boat.name.toUpperCase()}</span>${index<ordered.length-1?'<span class="boat-gap" title="隣り合う艇のコース縦方向の距離"></span>':''}</li>`).join('');
+ranking.innerHTML=ordered.map((boat,index)=>`<li class="${boat.human?'me':''}"><span class="place">${index+1}位</span><svg viewBox="-10 -14 20 26" aria-hidden="true"><path d="M0 -12 L7 8 L0 5 L-7 8 Z" fill="${boat.color}" stroke="#000000" stroke-width="1.2"/></svg><span>${boat.human?'YOU':boat.name.toUpperCase()}</span>${index<ordered.length-1?'<span class="boat-gap" title="隣り合う艇のコース縦方向の距離"></span>':''}</li>`).join('');
 rankingGaps=[...ranking.querySelectorAll('.boat-gap')];
 }
 const courseHeight=startLineY-finishLine.y;
