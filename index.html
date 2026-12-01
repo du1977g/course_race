@@ -18,13 +18,19 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 .map-ranking .place{font-family:'DM Mono',monospace}
 .map-ranking svg{width:18px;height:24px}
 .map-ranking .boat-gap{position:absolute;top:50%;left:calc(100% + 20px);transform:translate(-50%,-50%);color:#41658a;font-size:10px;font-weight:400;font-variant-numeric:tabular-nums}
-.replay-button{position:absolute;top:64px;right:12px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid #176ad1;border-radius:8px;background:#ffffff;color:#176ad1;font-weight:700;cursor:pointer;touch-action:manipulation}.replay-button[hidden]{display:none}
+.replay-controls{position:absolute;top:64px;right:12px;left:12px;z-index:2;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;pointer-events:none}
+.replay-button{pointer-events:auto;min-height:44px;padding:8px 12px;border:1px solid #176ad1;border-radius:8px;background:#ffffff;color:#176ad1;font-weight:700;cursor:pointer;touch-action:manipulation}.replay-button[hidden]{display:none}
 </style>
 </head>
 <body><main class="shell">
 
 <section class="title-row"><div class="race-title"><img src="icon.png" alt=""><h2>琉大医学部ボードセイリング部<br>コースレースシュミレーター</h2></div></section>
-<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="zoom-controls" role="group" aria-label="コースの拡大縮小"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" aria-label="等倍でコース全体を表示">1×</button><button id="zoomIn" aria-label="拡大">＋</button></div><button class="replay-button" id="replay" hidden>リプレイ ×4</button></div></section>
+<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="zoom-controls" role="group" aria-label="コースの拡大縮小"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" aria-label="等倍でコース全体を表示">1×</button><button id="zoomIn" aria-label="拡大">＋</button></div><div class="replay-controls" role="group" aria-label="リプレイ操作">
+<button class="replay-button" id="replayBack" hidden>10秒戻す</button>
+<button class="replay-button" id="replayPause" hidden>一時停止</button>
+<button class="replay-button" id="replayForward" hidden>10秒進む</button>
+<button class="replay-button" id="replay" hidden>リプレイ ×4</button>
+</div></div></section>
 <button class="tackbtn" id="tack">レース開始</button>
 <aside class="map-ranking" aria-label="現在の順位"><b>順位</b><ol id="raceRanking"></ol></aside>
 </div>
@@ -34,24 +40,50 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 const startLineY=.87;
 const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'Blue',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0,ai:6},{name:'Coral',color:'#ff7f50',sail:'AUS 14',y:startLineY,side:1,dist:0,ai:12},{name:'Violet',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0,ai:18}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
 const closeHauledAngle=55;
-let raceFrames=[],replaying=false,replayTimer=0,replayStarted=0,replayIndex=0,replayTrails=[],finishPlace=null;
+let raceFrames=[],replaying=false,replayTimer=0,replayStarted=0,replayPosition=0,replayPaused=false,replayIndex=0,replayTrails=[],finishPlace=null;
 function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,finishAt:boat.finishAt,turning:boat.turning,trailLength:boat.trail.length}))});}
 function applyReplayFrame(snapshot){t=snapshot.time;wind=snapshot.wind;speed=snapshot.speed;snapshot.boats.forEach((state,index)=>{const {trailLength,...position}=state;Object.assign(boats[index],position);boats[index].trail=replayTrails[index].slice(0,trailLength);});}
 function stopReplay(){
 if(!replaying)return;
 clearInterval(replayTimer);replaying=false;finished=true;applyReplayFrame(raceFrames[raceFrames.length-1]);updateRaceButton();draw();
 }
-function replayFrame(now){
-if(!replaying)return;
-const elapsed=(now-replayStarted)/1000*4;
-while(replayIndex+1<raceFrames.length&&raceFrames[replayIndex+1].time<=elapsed)replayIndex++;
+const replayRate=4,replaySkipSeconds=10;
+function replayTime(now){
+return replayPosition+(replayPaused?0:(now-replayStarted)/1000*replayRate);
+}
+function showReplayPosition(position){
+while(replayIndex>0&&raceFrames[replayIndex].time>position)replayIndex--;
+while(replayIndex+1<raceFrames.length&&raceFrames[replayIndex+1].time<=position)replayIndex++;
 applyReplayFrame(raceFrames[replayIndex]);
-if(elapsed>=raceFrames[raceFrames.length-1].time){stopReplay();return;}
 draw();
+}
+function replayFrame(now){
+if(!replaying||replayPaused)return;
+const position=replayTime(now);
+if(position>=raceFrames[raceFrames.length-1].time){stopReplay();return;}
+showReplayPosition(position);
+}
+function toggleReplayPause(){
+if(!replaying)return;
+const now=performance.now();
+replayPosition=Math.min(replayTime(now),raceFrames[raceFrames.length-1].time);
+replayStarted=now;
+replayPaused=!replayPaused;
+showReplayPosition(replayPosition);
+updateRaceButton();
+}
+function seekReplay(offset){
+if(!replaying)return;
+const now=performance.now(),end=raceFrames[raceFrames.length-1].time;
+replayPosition=Math.max(raceFrames[0].time,Math.min(end,replayTime(now)+offset));
+replayStarted=now;
+if(replayPosition===end)replayPaused=true;
+showReplayPosition(replayPosition);
+updateRaceButton();
 }
 function startReplay(){
 if(running||!finished||raceFrames.length<2)return;
-replayTrails=boats.map(boat=>boat.trail.slice());replayIndex=0;replayStarted=performance.now();replaying=true;finished=false;
+replayTrails=boats.map(boat=>boat.trail.slice());replayIndex=0;replayPosition=raceFrames[0].time;replayPaused=false;replayStarted=performance.now();replaying=true;finished=false;
 applyReplayFrame(raceFrames[0]);updateRaceButton();draw();clearInterval(replayTimer);replayTimer=setInterval(()=>replayFrame(performance.now()),50);
 }
 
@@ -251,9 +283,15 @@ function randomizeStartPositions(){
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
 function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.finishRoute=null;b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.finishTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
-function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生停止（×4）':'リプレイ ×4';const turning=running&&boats[0].turning;const assisted=running&&boats[0].finishRoute;$('tack').disabled=Boolean(turning||assisted);$('tack').textContent=!running?'レース開始':turning?'タック中…':assisted?'フィニッシュへ自動操舵中…':'タック';}
+function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生終了':'リプレイ ×4';
+for(const id of ['replayBack','replayPause','replayForward'])$(id).hidden=!replaying;
+$('replayPause').textContent=replayPaused?'再開':'一時停止';
+const turning=running&&boats[0].turning;const assisted=running&&boats[0].finishRoute;$('tack').disabled=Boolean(turning||assisted);$('tack').textContent=!running?'レース開始':turning?'タック中…':assisted?'フィニッシュへ自動操舵中…':'タック';}
 function raceAction(){if(running)tack();else startRace();}
 function tack(){if(!running||boats[0].finishRoute||!beginTack(boats[0]))return;$('tack').disabled=true;$('tack').textContent='タック中…';toast('タック！ '+(boats[0].side===1?'スターボード':'ポート')+'へ');draw()}
+$('replayBack').addEventListener('click',()=>seekReplay(-replaySkipSeconds));
+$('replayPause').addEventListener('click',toggleReplayPause);
+$('replayForward').addEventListener('click',()=>seekReplay(replaySkipSeconds));
 $('replay').addEventListener('click',()=>{if(replaying)stopReplay();else startReplay();});$('tack').addEventListener('click',raceAction);window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)raceAction()}});randomizeStartPositions();resetWindSequence();updateWind();fit();
 })();
 </script></body></html>
