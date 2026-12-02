@@ -99,7 +99,7 @@ applyReplayFrame(raceFrames[0]);updateRaceButton();draw();clearInterval(replayTi
 const view={zoom:1,x:0,y:0,updatedAt:null};
 function resetView(){Object.assign(view,{zoom:1,x:0,y:0,updatedAt:null});}
 function frameCourse(width,height,now){
-if(!running&&!finished&&!replaying){
+if(replaying||(!running&&!finished)){
 resetView();
 return;
 }
@@ -125,15 +125,15 @@ top=Math.min(top,markY-markRadius);
 bottom=Math.max(bottom,markY+markRadius);
 }
 
-const padding=10,topPadding=replaying?54:padding;
-const maxZoom=Math.min((width-2*padding)/(right-left),(height-topPadding-padding)/(bottom-top));
+const padding=10;
+const maxZoom=Math.min(2.5,(width-2*padding)/(right-left),(height-2*padding)/(bottom-top));
 const elapsed=view.updatedAt===null?0:Math.max(0,now-view.updatedAt);
 const blend=1-Math.exp(-elapsed/400);
 view.updatedAt=now;
 // Pull back immediately if necessary, then ease in as the visible region gets smaller.
 view.zoom=Math.min(maxZoom,view.zoom+(maxZoom-view.zoom)*blend);
 const minX=padding-left*view.zoom,maxX=width-padding-right*view.zoom;
-const minY=topPadding-top*view.zoom,maxY=height-padding-bottom*view.zoom;
+const minY=padding-top*view.zoom,maxY=height-padding-bottom*view.zoom;
 view.x=limit(view.x+((minX+maxX)/2-view.x)*blend,minX,maxX);
 view.y=limit(view.y+((minY+maxY)/2-view.y)*blend,minY,maxY);
 }
@@ -149,10 +149,9 @@ const $=id=>document.getElementById(id);function toast(s){$('toast').textContent
 function fit(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}new ResizeObserver(fit).observe(canvas);
 function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderMapRanking();frameCourse(w,h,performance.now());ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.zoom,view.zoom);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#edf5ff');ctx.fillStyle=g;ctx.fillRect(-view.x/view.zoom,-view.y/view.zoom,w/view.zoom,h/view.zoom);
 const mapLeft=-view.x/view.zoom,mapTop=-view.y/view.zoom,mapRight=mapLeft+w/view.zoom,mapBottom=mapTop+h/view.zoom;
-ctx.strokeStyle='#b8cfe7';ctx.lineWidth=1;ctx.setLineDash([2,5]);
+ctx.strokeStyle='#dce0e5';ctx.lineWidth=1;ctx.setLineDash([]);
 for(let gridY=Math.floor(mapTop/34)*34;gridY<=mapBottom;gridY+=34){ctx.beginPath();ctx.moveTo(mapLeft,gridY);ctx.lineTo(mapRight,gridY);ctx.stroke();}
 for(let gridX=Math.floor(mapLeft/34)*34;gridX<=mapRight;gridX+=34){ctx.beginPath();ctx.moveTo(gridX,mapTop);ctx.lineTo(gridX,mapBottom);ctx.stroke();}
-ctx.setLineDash([]);
 // course and start line
 const left=w*startLineLeft,right=w*startLineRight,top=h*markApproach.y,bottom=h*startLineY,mark=w*markApproach.left;
 ctx.fillStyle='#176ad1';ctx.beginPath();ctx.arc(mark,top,markRadius,0,Math.PI*2);ctx.fill();
