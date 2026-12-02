@@ -119,6 +119,7 @@ const markApproach={left:.5,right:.54125,y:.16};
 const hullLength=hullOutline[1][1]-hullOutline[0][1];
 const markWaypointOffset=hullLength/2;
 const markRadius=6,markTransferClearance=markRadius+hullLength/2;
+const markLaylineMargin=Math.PI/180;
 function randomizeCourse(){const reach=(startLineY-markApproach.y)*Math.tan((closeHauledAngle-30)*Math.PI/180)*(canvas.clientHeight/canvas.clientWidth);const minimum=Math.max(.3,.54-reach+.015-.04125),maximum=Math.min(.7,.48+reach-.015);markApproach.left=minimum<=maximum?minimum+Math.random()*(maximum-minimum):(.48+.54-.04125)/2;markApproach.right=markApproach.left+.04125;}
 const $=id=>document.getElementById(id);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(showToastTimer);showToastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function fit(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}new ResizeObserver(fit).observe(canvas);
@@ -426,9 +427,41 @@ const delta=Math.atan2(Math.sin(boat.heading-previous),Math.cos(boat.heading-pre
 const step=Math.PI*dt;
 boat.displayHeading=Math.abs(delta)<=step&&!nearMark?null:previous+limit(delta,-step,step);
 }
+function markApproachCourse(boat,dx,dy){
+const windBearing=wind*Math.PI/180;
+const closeHauled=closeHauledAngle*Math.PI/180;
+const heading=Math.atan2(dx,dy);
+const relative=Math.atan2(Math.sin(heading-windBearing),Math.cos(heading-windBearing));
+const distance=Math.hypot(dx,dy);
+if(distance===0)return {heading:sailingHeading(boat,1),remaining:0,side:1};
+if(relative<=-closeHauled+1e-12){
+return {heading,remaining:distance,side:1};
+}
+
+// Aim just inside the starboard layline so a small wind shift does not force another tack.
+const layline=sailingHeading(boat,1)-markLaylineMargin;
+const port=sailingHeading(boat,-1);
+const finalLeg=Math.min(distance,markRadius);
+if(relative>=closeHauled){
+const tackX=dx-Math.sin(layline)*finalLeg;
+const tackY=dy-Math.cos(layline)*finalLeg;
+const tackHeading=Math.atan2(tackX,tackY);
+const tackRelative=Math.atan2(Math.sin(tackHeading-windBearing),Math.cos(tackHeading-windBearing));
+if(tackRelative>=closeHauled){
+return {heading:tackHeading,remaining:Math.hypot(tackX,tackY),side:-1};
+}
+}
+return {
+heading:port,
+remaining:Math.max(0,(dx*Math.cos(layline)-dy*Math.sin(layline))/Math.sin(port-layline)),
+side:-1
+};
+}
 function advanceMarkRoute(boat,distance,width,height){
 const markX=markApproach.left*width,markY=markApproach.y*height;
-const waypointY=markY-markWaypointOffset;
+const windBearing=wind*Math.PI/180;
+const waypointX=markX+Math.sin(windBearing)*markWaypointOffset;
+const waypointY=markY-Math.cos(windBearing)*markWaypointOffset;
 const x=boat.x*width,y=boat.y*height;
 let heading,remaining,side=boat.side;
 if(boat.markRoute==='below'){
@@ -439,21 +472,7 @@ heading=Math.PI/2;
 side=-1;
 remaining=markX+markTransferClearance-x;
 }else{
-const east=markX-x,north=y-waypointY;
-const direct=Math.atan2(east,north);
-const starboard=sailingHeading(boat,1);
-const layline=starboard-Math.PI/180;
-if(direct<=(boat.side===1?starboard:layline)+1e-12){
-heading=direct;
-side=1;
-remaining=Math.hypot(east,north);
-}else{
-// Intersect the port close-hauled course with the starboard layline.
-// A small margin keeps minor wind shifts from immediately invalidating the final tack.
-heading=sailingHeading(boat,-1);
-side=-1;
-remaining=(east*Math.cos(layline)-north*Math.sin(layline))/Math.sin(heading-layline);
-}
+({heading,remaining,side}=markApproachCourse(boat,waypointX-x,y-waypointY));
 }
 const travel=Math.min(distance,Math.max(0,remaining));
 boat.x=(x+Math.sin(heading)*travel)/width;
@@ -468,7 +487,7 @@ boat.markRoute='right';
 boat.x=(markX+markTransferClearance)/width;
 boat.markRoute='approach';
 }else if(side===1){
-boat.x=markApproach.left;
+boat.x=waypointX/width;
 boat.y=waypointY/height;
 boat.markRoute=null;
 boat.leg='downwind';
@@ -485,7 +504,7 @@ boat.x=Math.max(leftCourseEdge,Math.min(rightCourseEdge,nextX));
 boat.y-=Math.cos(heading)*velocity*dt;
 if(boat.leg==='upwind'&&previousY>=markApproach.y&&boat.y<=markApproach.y&&boat.y<previousY){
 const fraction=(previousY-markApproach.y)/(previousY-boat.y);
-boat.x=previousX+(boat.x-previousX)*fraction;
+boat.x=limit(previousX+(nextX-previousX)*fraction,leftCourseEdge,rightCourseEdge);
 boat.y=markApproach.y;
 boat.markRoute=boat.x<markApproach.left?'below':'approach';
 boat.turning=false;
