@@ -148,11 +148,27 @@ ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1.5;
 boats.forEach((boat,index)=>{if(!boat.trail||boat.trail.length<2)return;ctx.strokeStyle=boat.color+'99';ctx.beginPath();boat.trail.forEach((point,pointIndex)=>{if(pointIndex===0)ctx.moveTo(point.x*w,point.y*h);else ctx.lineTo(point.x*w,point.y*h)});ctx.stroke()});
 ctx.restore();
 drawLeaderLine(w,h);
-boats.forEach((b,i)=>{const bx=b.x*w,by=b.y*h,angle=b.heading??(wind-b.side*closeHauledAngle)*Math.PI/180;ctx.save();ctx.translate(bx,by);ctx.rotate(angle);ctx.shadowColor=b.color;ctx.shadowBlur=b.human?14:7;ctx.fillStyle=b.color;ctx.beginPath();hullOutline.forEach(([x,y],index)=>{if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#000000';ctx.lineWidth=hullStrokeWidth;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle='#071c2b';ctx.beginPath();ctx.arc(0,0,boatDotRadius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#173b60';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText(b.human?'YOU':b.name.toUpperCase(),bx,by+19);if(b.human){ctx.strokeStyle=b.color+'66';ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.stroke()}});
+boats.forEach((b,i)=>{const bx=b.x*w,by=b.y*h,angle=b.heading??(wind-b.side*closeHauledAngle)*Math.PI/180;ctx.save();ctx.translate(bx,by);ctx.rotate(angle);ctx.shadowColor=b.color;ctx.shadowBlur=b.human?14:7;ctx.fillStyle=b.color;ctx.beginPath();hullOutline.forEach(([x,y],index)=>{if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#000000';ctx.lineWidth=hullStrokeWidth;ctx.setLineDash([]);ctx.stroke();drawSail(b.side);ctx.fillStyle='#071c2b';ctx.beginPath();ctx.arc(0,0,boatDotRadius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#173b60';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText(b.human?'YOU':b.name.toUpperCase(),bx,by+19);if(b.human){ctx.strokeStyle=b.color+'66';ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.stroke()}});
 boats.forEach(boat=>drawStarboardCall(boat,w,h,mapLeft,mapTop,mapRight));
 ctx.restore();
 // finish indicator
 if(finished){ctx.fillStyle='#fffffff0';ctx.fillRect(0,0,w,h);ctx.textAlign='center';ctx.fillStyle='#176ad1';ctx.font='800 24px Manrope';ctx.fillText(boats[0].missedFinish?'コースアウト':'FINISH',w/2,h/2-4);ctx.fillStyle='#41658a';ctx.font='12px Manrope';ctx.font='800 22px Manrope';ctx.fillText(boats[0].missedFinish?'フィニッシュラインの外を通過':finishPlace+'位でゴール',w/2,h/2+28)}
+}
+function drawSail(side){
+// In hull coordinates, the sail extends to leeward: left on starboard, right on port.
+const leeward=-side;
+ctx.save();
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.bezierCurveTo(3*leeward,-3,8*leeward,-1,8*leeward,5);
+ctx.lineCap='round';
+ctx.strokeStyle='#071c2b';
+ctx.lineWidth=3.2;
+ctx.stroke();
+ctx.strokeStyle='#ffffff';
+ctx.lineWidth=1.6;
+ctx.stroke();
+ctx.restore();
 }
 function drawStarboardCall(boat,width,height,mapLeft,mapTop,mapRight){
 if(!(boat.starboardCallUntil>t))return;
@@ -272,6 +288,16 @@ return approach.angle;
 }
 function steerBoat(boat,dt,aspect){
 if(boat.finishAt!=null||boat.missedFinish||boat.leg==='rounding')return;
+if(boat.leg==='upwind'&&boat.x<markApproach.left&&boat.y<=markApproach.y){
+const east=(markApproach.left-boat.x)/aspect;
+const north=boat.y-markWaypointY;
+const bearing=Math.atan2(east,north);
+const portCloseHauled=(wind+closeHauledAngle)*Math.PI/180;
+boat.markRoute=true;
+boat.heading=applyApproach(boat,{side:-1,angle:limit(bearing,portCloseHauled,Math.PI/2)});
+boat.turning=false;
+return boat.heading;
+}
 const onFinishApproach=boat.leg==='downwind'&&t>=boat.jibeAvailableAt&&
   boat.y>=markApproach.y+(startLineY-markApproach.y)*approachProgress;
 if(boat.turning){
