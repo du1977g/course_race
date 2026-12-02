@@ -1,1 +1,1 @@
-document.getElementById("appVersion").textContent = "v1.0.9";
+document.getElementById("appVersion").textContent = "v1.0.10";
