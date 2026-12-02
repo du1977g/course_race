@@ -37,6 +37,7 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <script>
 (()=>{
 const startLineY=.87,startLineLeft=.445,startLineRight=.555;
+const gridSize=34,gridMeters=50;
 const hullOutline=[[0,-12],[7,8],[0,5],[-7,8]];
 const boatDotRadius=2;
 const hullStrokeWidth=1.2;
@@ -151,7 +152,7 @@ view.y=limit(view.y+((minY+maxY)/2-view.y)*blend,minY,maxY);
 let windSpeedPhase=0,windSpeedRate=.16;
 function windRandom(){const value=new Uint32Array(1);globalThis.crypto.getRandomValues(value);return value[0]/4294967296;}
 const markApproach={left:.5,right:.54125,y:.16};
-const markAutoStartY=.18;
+const markLeftAutoStartY=.20,markRightAutoStartY=.18;
 const hullLength=hullOutline[1][1]-hullOutline[0][1];
 const markRadius=6,markTransferClearance=markRadius+hullLength/2;
 const markLaylineMargin=5*Math.PI/180,markLaylineTolerance=4*Math.PI/180;
@@ -161,8 +162,8 @@ function fit(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRati
 function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderMapRanking();frameCourse(w,h,performance.now());ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.zoom,view.zoom);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#edf5ff');ctx.fillStyle=g;ctx.fillRect(-view.x/view.zoom,-view.y/view.zoom,w/view.zoom,h/view.zoom);
 const mapLeft=-view.x/view.zoom,mapTop=-view.y/view.zoom,mapRight=mapLeft+w/view.zoom,mapBottom=mapTop+h/view.zoom;
 ctx.strokeStyle='#dce0e5';ctx.lineWidth=1;ctx.setLineDash([]);
-for(let gridY=Math.floor(mapTop/34)*34;gridY<=mapBottom;gridY+=34){ctx.beginPath();ctx.moveTo(mapLeft,gridY);ctx.lineTo(mapRight,gridY);ctx.stroke();}
-for(let gridX=Math.floor(mapLeft/34)*34;gridX<=mapRight;gridX+=34){ctx.beginPath();ctx.moveTo(gridX,mapTop);ctx.lineTo(gridX,mapBottom);ctx.stroke();}
+for(let gridY=Math.floor(mapTop/gridSize)*gridSize;gridY<=mapBottom;gridY+=gridSize){ctx.beginPath();ctx.moveTo(mapLeft,gridY);ctx.lineTo(mapRight,gridY);ctx.stroke();}
+for(let gridX=Math.floor(mapLeft/gridSize)*gridSize;gridX<=mapRight;gridX+=gridSize){ctx.beginPath();ctx.moveTo(gridX,mapTop);ctx.lineTo(gridX,mapBottom);ctx.stroke();}
 // course and start line
 const left=w*startLineLeft,right=w*startLineRight,top=h*markApproach.y,bottom=h*startLineY,mark=w*markApproach.left;
 ctx.fillStyle='#176ad1';ctx.beginPath();ctx.arc(mark,top,markRadius,0,Math.PI*2);ctx.fill();
@@ -236,13 +237,12 @@ const ordered=rankedBoats(),key=ordered.map(boat=>boat.sail).join('|');
 if(key!==rankingOrder){
 rankingOrder=key;
 const ranking=$('raceRanking');
-ranking.innerHTML=ordered.map((boat,index)=>`<li class="${boat.human?'me':''}"><span class="place">${index+1}位</span><svg viewBox="-10 -14 20 26" aria-hidden="true"><path d="M0 -12 L7 8 L0 5 L-7 8 Z" fill="${boat.color}" stroke="#000000" stroke-width="1.2"/></svg><span>${boat.human?'YOU':boat.name.toUpperCase()}</span>${index<ordered.length-1?'<span class="boat-gap" title="隣り合う艇のコース縦方向の距離"></span>':''}</li>`).join('');
+ranking.innerHTML=ordered.map((boat,index)=>`<li class="${boat.human?'me':''}"><span class="place">${index+1}位</span><svg viewBox="-10 -14 20 26" aria-hidden="true"><path d="M0 -12 L7 8 L0 5 L-7 8 Z" fill="${boat.color}" stroke="#000000" stroke-width="1.2"/></svg><span>${boat.human?'YOU':boat.name.toUpperCase()}</span>${index<ordered.length-1?'<span class="boat-gap" title="順位が隣り合う艇の直線距離"></span>':''}</li>`).join('');
 rankingGaps=[...ranking.querySelectorAll('.boat-gap')];
 }
-const courseHeight=startLineY-markApproach.y;
 rankingGaps.forEach((gap,index)=>{
 const first=ordered[index],second=ordered[index+1];
-const distance=Math.abs(courseProgress(first)-courseProgress(second))/courseHeight*1000;
+const distance=Math.hypot((first.x-second.x)*canvas.clientWidth,(first.y-second.y)*canvas.clientHeight)*gridMeters/gridSize;
 const label=Math.round(distance)+' m';
 if(gap.textContent!==label)gap.textContent=label;
 });
@@ -512,17 +512,36 @@ boat.jibeAvailableAt=t+starboardSeconds;
 }
 boat.trail.push({x:boat.x,y:boat.y});
 }
+function markAutoEntry(previousX,previousY,nextX,nextY){
+if(nextY>=previousY||nextY>markLeftAutoStartY)return null;
+const dx=nextX-previousX,dy=previousY-nextY;
+const leftHeight=Math.max(0,(previousY-markLeftAutoStartY)/dy);
+const rightHeight=Math.max(0,(previousY-markRightAutoStartY)/dy);
+let leftEntry=Infinity;
+if(previousX+dx*leftHeight<markApproach.left){
+leftEntry=leftHeight;
+}else if(nextX<markApproach.left){
+leftEntry=(markApproach.left-previousX)/dx;
+}
+const fraction=Math.min(leftEntry,rightHeight);
+if(fraction>1)return null;
+return {
+x:limit(previousX+dx*fraction,leftCourseEdge,rightCourseEdge),
+y:previousY-dy*fraction,
+route:leftEntry<=rightHeight?'below':'approach'
+};
+}
 function moveBoat(boat,heading,velocity,dt,aspect){
 if(velocity===0||dt===0)return;
 const previousX=boat.x,previousY=boat.y;
 const nextX=previousX+Math.sin(heading)*velocity*aspect*dt;
 boat.x=Math.max(leftCourseEdge,Math.min(rightCourseEdge,nextX));
 boat.y-=Math.cos(heading)*velocity*dt;
-if(boat.leg==='upwind'&&previousY>=markAutoStartY&&boat.y<=markAutoStartY&&boat.y<previousY){
-const fraction=(previousY-markAutoStartY)/(previousY-boat.y);
-boat.x=limit(previousX+(nextX-previousX)*fraction,leftCourseEdge,rightCourseEdge);
-boat.y=markAutoStartY;
-boat.markRoute=boat.x<markApproach.left?'below':'approach';
+const entry=boat.leg==='upwind'?markAutoEntry(previousX,previousY,nextX,boat.y):null;
+if(entry){
+boat.x=entry.x;
+boat.y=entry.y;
+boat.markRoute=entry.route;
 boat.turning=false;
 }else if(boat.leg==='downwind'&&previousY<startLineY&&boat.y>=startLineY){
 const fraction=(startLineY-previousY)/(boat.y-previousY);
