@@ -44,9 +44,9 @@ const boatDotRadius=2;
 const hullStrokeWidth=1.2;
 const leftCourseEdge=.05,rightCourseEdge=.95;
 const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'Blue',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0,ai:6},{name:'Coral',color:'#ff7f50',sail:'AUS 14',y:startLineY,side:1,dist:0,ai:12},{name:'Violet',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0,ai:18}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
-const closeHauledAngle=55,downwindAngle=20,roundingRadius=.04,approachProgress=.9,starboardSeconds=3;
+const closeHauledAngle=55,downwindAngle=20,roundingRadius=.056,approachProgress=.9,starboardSeconds=3;
 let raceFrames=[],replaying=false,replayTimer=0,replayStarted=0,replayPosition=0,replayPaused=false,replayIndex=0,replayTrails=[],finishPlace=null;
-function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,finishAt:boat.finishAt,missedFinish:boat.missedFinish,turning:boat.turning,leg:boat.leg,starboardCallUntil:boat.starboardCallUntil,trailLength:boat.trail.length}))});}
+function recordRaceFrame(){raceFrames.push({time:t,wind,speed,boats:boats.map(boat=>({x:boat.x,y:boat.y,side:boat.side,heading:boat.heading,displayHeading:boat.displayHeading,finishAt:boat.finishAt,missedFinish:boat.missedFinish,turning:boat.turning,leg:boat.leg,starboardCallUntil:boat.starboardCallUntil,trailLength:boat.trail.length}))});}
 function applyReplayFrame(snapshot){t=snapshot.time;wind=snapshot.wind;speed=snapshot.speed;snapshot.boats.forEach((state,index)=>{const {trailLength,...position}=state;Object.assign(boats[index],position);boats[index].trail=replayTrails[index].slice(0,trailLength);});}
 function stopReplay(){
 if(!replaying)return;
@@ -118,6 +118,7 @@ function windRandom(){const value=new Uint32Array(1);globalThis.crypto.getRandom
 const markApproach={left:.5,right:.54125,y:.16};
 const markWaypointY=markApproach.y-roundingRadius;
 const markWaypointTolerance=.006;
+const markRadius=6,markClearance=markRadius+12+hullStrokeWidth/2;
 function randomizeCourse(){const reach=(startLineY-markApproach.y)*Math.tan((closeHauledAngle-30)*Math.PI/180)*(canvas.clientHeight/canvas.clientWidth);const minimum=Math.max(.3,.54-reach+.015-.04125),maximum=Math.min(.7,.48+reach-.015);markApproach.left=minimum<=maximum?minimum+Math.random()*(maximum-minimum):(.48+.54-.04125)/2;markApproach.right=markApproach.left+.04125;}
 const $=id=>document.getElementById(id);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(showToastTimer);showToastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function fit(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}new ResizeObserver(fit).observe(canvas);
@@ -129,7 +130,7 @@ for(let gridX=Math.floor(mapLeft/34)*34;gridX<=mapRight;gridX+=34){ctx.beginPath
 ctx.setLineDash([]);
 // course and start line
 const left=w*startLineLeft,right=w*startLineRight,top=h*markApproach.y,bottom=h*startLineY,mark=w*markApproach.left;
-ctx.fillStyle='#176ad1';ctx.beginPath();ctx.arc(mark,top,6,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#176ad1';ctx.beginPath();ctx.arc(mark,top,markRadius,0,Math.PI*2);ctx.fill();
 ctx.fillStyle='#24517d';ctx.font='600 9px Manrope';ctx.textAlign='right';ctx.fillText('WINDWARD MARK',mark-12,top+3);
 ctx.strokeStyle='#376da6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle='#376da6';
 for(const x of [left,right]){
@@ -148,7 +149,7 @@ ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1.5;
 boats.forEach((boat,index)=>{if(!boat.trail||boat.trail.length<2)return;ctx.strokeStyle=boat.color+'99';ctx.beginPath();boat.trail.forEach((point,pointIndex)=>{if(pointIndex===0)ctx.moveTo(point.x*w,point.y*h);else ctx.lineTo(point.x*w,point.y*h)});ctx.stroke()});
 ctx.restore();
 drawLeaderLine(w,h);
-boats.forEach((b,i)=>{const bx=b.x*w,by=b.y*h,angle=b.heading??(wind-b.side*closeHauledAngle)*Math.PI/180;ctx.save();ctx.translate(bx,by);ctx.rotate(angle);ctx.shadowColor=b.color;ctx.shadowBlur=b.human?14:7;ctx.fillStyle=b.color;ctx.beginPath();hullOutline.forEach(([x,y],index)=>{if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#000000';ctx.lineWidth=hullStrokeWidth;ctx.setLineDash([]);ctx.stroke();drawSail(b.side);ctx.fillStyle='#071c2b';ctx.beginPath();ctx.arc(0,0,boatDotRadius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#173b60';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText(b.human?'YOU':b.name.toUpperCase(),bx,by+19);if(b.human){ctx.strokeStyle=b.color+'66';ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.stroke()}});
+boats.forEach((b,i)=>{const bx=b.x*w,by=b.y*h,angle=b.displayHeading??b.heading??(wind-b.side*closeHauledAngle)*Math.PI/180;ctx.save();ctx.translate(bx,by);ctx.rotate(angle);ctx.shadowColor=b.color;ctx.shadowBlur=b.human?14:7;ctx.fillStyle=b.color;ctx.beginPath();hullOutline.forEach(([x,y],index)=>{if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#000000';ctx.lineWidth=hullStrokeWidth;ctx.setLineDash([]);ctx.stroke();drawSail(b.side);ctx.fillStyle='#071c2b';ctx.beginPath();ctx.arc(0,0,boatDotRadius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#173b60';ctx.font='600 9px Manrope';ctx.textAlign='center';ctx.fillText(b.human?'YOU':b.name.toUpperCase(),bx,by+19);if(b.human){ctx.strokeStyle=b.color+'66';ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.stroke()}});
 boats.forEach(boat=>drawStarboardCall(boat,w,h,mapLeft,mapTop,mapRight));
 ctx.restore();
 // finish indicator
@@ -213,7 +214,7 @@ if(gap.textContent!==label)gap.textContent=label;
 }
 function drawLeaderLine(width,height){
 const leader=rankedBoats()[0];
-const heading=leader.heading??(wind-leader.side*closeHauledAngle)*Math.PI/180;
+const heading=leader.displayHeading??leader.heading??(wind-leader.side*closeHauledAngle)*Math.PI/180;
 const bowX=leader.x*width+12*Math.sin(heading),bowY=leader.y*height-12*Math.cos(heading);
 const angle=wind*Math.PI/180,length=2*Math.hypot(width,height);
 const offsetX=Math.cos(angle)*length,offsetY=Math.sin(angle)*length;
@@ -288,16 +289,6 @@ return approach.angle;
 }
 function steerBoat(boat,dt,aspect){
 if(boat.finishAt!=null||boat.missedFinish||boat.leg==='rounding')return;
-if(boat.leg==='upwind'&&boat.x<markApproach.left&&boat.y<=markApproach.y){
-const east=(markApproach.left-boat.x)/aspect;
-const north=boat.y-markWaypointY;
-const bearing=Math.atan2(east,north);
-const portCloseHauled=(wind+closeHauledAngle)*Math.PI/180;
-boat.markRoute=true;
-boat.heading=applyApproach(boat,{side:-1,angle:limit(bearing,portCloseHauled,Math.PI/2)});
-boat.turning=false;
-return boat.heading;
-}
 const onFinishApproach=boat.leg==='downwind'&&t>=boat.jibeAvailableAt&&
   boat.y>=markApproach.y+(startLineY-markApproach.y)*approachProgress;
 if(boat.turning){
@@ -330,17 +321,33 @@ boat.heading=heading;
 return heading;
 }
 const heading=sailingHeading(boat);
-if(boat.y<=startLineY-(startLineY-markWaypointY)*approachProgress){
+if(boat.markApproachSide!=null||boat.y<=startLineY-(startLineY-markWaypointY)*approachProgress){
 const tolerance=markWaypointTolerance*aspect;
 if(boat.y===markWaypointY){
 boat.markRoute=true;
+boat.turning=false;
 boat.side=boat.x<markApproach.left?-1:1;
 boat.heading=-boat.side*Math.PI/2;
 return boat.heading;
 }
+// Commit to one tack until reaching the waypoint latitude. The final
+// crosswind leg closes any remaining lateral gap without repeated tacks.
+if(boat.markApproachSide==null){
 const approach=approachBearing(boat,heading,aspect,markWaypointY,markApproach.left-tolerance,markApproach.left+tolerance);
-boat.markRoute=Boolean(approach);
-boat.heading=approach?applyApproach(boat,approach):heading;
+if(!approach){
+boat.markRoute=false;
+boat.heading=heading;
+return heading;
+}
+boat.markApproachSide=approach.side;
+}
+boat.markRoute=true;
+boat.turning=false;
+boat.side=boat.markApproachSide;
+const closeHauled=sailingHeading(boat);
+const desired=Math.atan2((markApproach.left-boat.x)/aspect,boat.y-markWaypointY);
+const beamReach=-boat.side*88*Math.PI/180;
+boat.heading=limit(desired,Math.min(closeHauled,beamReach),Math.max(closeHauled,beamReach));
 return boat.heading;
 }
 boat.markRoute=false;
@@ -439,7 +446,64 @@ bearing=Math.min(beamReach,bearing+step);
 }
 return {heading,speedFactor:0};
 }
-function beginRounding(boat,aspect){
+function steerAroundMark(boat,steering,dt,velocity,width,height){
+const x=(boat.x-markApproach.left)*width,y=(boat.y-markApproach.y)*height;
+const clearance=markClearance+velocity*height*dt;
+function clearsMark(heading,distance){
+const vx=Math.sin(heading),vy=-Math.cos(heading);
+const closest=limit(-x*vx-y*vy,0,distance);
+return Math.hypot(x+closest*vx,y+closest*vy)>=clearance;
+}
+if(!boat.markBypass&&clearsMark(steering.heading,velocity*height*1.5))return steering;
+if(y<=-clearance){
+boat.markBypass=false;
+return steering;
+}
+boat.markBypass=true;
+boat.markRoute=true;
+boat.turning=false;
+
+// Reach the right side via the space below the mark if necessary.
+let heading=Math.PI/2,side=-1;
+if(x<0&&y<clearance){
+side=boat.side;
+heading=y<0&&x>-clearance?-Math.PI/2:Math.PI;
+if(heading===-Math.PI/2)side=1;
+}else if(x>=clearance){
+for(const tack of [1,-1]){
+const bearing=sailingHeading(boat,tack);
+const northDistance=(boat.y-markWaypointY)*height/Math.cos(bearing);
+const nextX=boat.x+Math.sin(bearing)*velocity*height*dt/width;
+if(nextX>=leftCourseEdge&&nextX<=rightCourseEdge&&clearsMark(bearing,northDistance)){
+heading=bearing;
+side=tack;
+break;
+}
+}
+// At the right boundary, leave room for the boat to gain latitude.
+if(heading===Math.PI/2&&boat.x>=rightCourseEdge-velocity*height*dt/width){
+heading=sailingHeading(boat,1);
+side=1;
+}
+}
+boat.side=side;
+boat.heading=heading;
+return {heading,speedFactor:1};
+}
+function updateDisplayHeading(boat,previous,dt){
+const nearMark=boat.leg==='rounding'||boat.markRoute||
+  (boat.leg==='upwind'&&boat.y<=markApproach.y+roundingRadius)||
+  (boat.leg==='downwind'&&t<boat.jibeAvailableAt);
+if((!nearMark&&boat.displayHeading==null)||previous==null||boat.heading==null){
+boat.displayHeading=null;
+return;
+}
+const delta=Math.atan2(Math.sin(boat.heading-previous),Math.cos(boat.heading-previous));
+const step=Math.PI*dt;
+boat.displayHeading=Math.abs(delta)<=step&&!nearMark?null:previous+limit(delta,-step,step);
+}
+function beginRounding(boat){
+boat.roundingStartOffset=boat.x-markApproach.left;
 boat.leg='rounding';
 boat.side=1;
 boat.turning=false;
@@ -449,7 +513,8 @@ boat.roundingAngle=Math.PI/2;
 function advanceRounding(boat,distance,aspect){
 boat.roundingAngle=Math.min(Math.PI,boat.roundingAngle+distance/roundingRadius);
 const angle=boat.roundingAngle;
-boat.x=markApproach.left+Math.cos(angle)*roundingRadius*aspect;
+const remaining=1-(angle-Math.PI/2)/(Math.PI/2);
+boat.x=markApproach.left+Math.cos(angle)*roundingRadius*aspect+boat.roundingStartOffset*remaining;
 boat.y=markApproach.y-Math.sin(angle)*roundingRadius;
 boat.heading=-angle;
 if(angle===Math.PI){
@@ -468,8 +533,11 @@ if(boat.leg==='upwind'&&previousY>=markWaypointY&&(boat.y<=markWaypointY||previo
 const rise=previousY-boat.y;
 const fraction=rise>0?limit((previousY-markWaypointY)/rise,0,1):1;
 const crossingX=previousY===markWaypointY?boat.x:previousX+(boat.x-previousX)*fraction;
-if(Math.abs(crossingX-markApproach.left)<=markWaypointTolerance*aspect){
-boat.x=crossingX;
+const atWaypointHeight=previousY===markWaypointY;
+const nearestX=atWaypointHeight?limit(markApproach.left,Math.min(previousX,boat.x),Math.max(previousX,boat.x)):crossingX;
+boat.x=atWaypointHeight?boat.x:crossingX;
+if(Math.abs(nearestX-markApproach.left)<=markWaypointTolerance*aspect){
+boat.x=nearestX;
 boat.y=markWaypointY;
 beginRounding(boat);
 }else{
@@ -486,7 +554,11 @@ boat.missedFinish=true;
 boat.x=crossingX;
 boat.y=startLineY;
 }else if(boat.leg==='upwind'&&((nextX<=leftCourseEdge&&nextX<previousX)||(nextX>=rightCourseEdge&&nextX>previousX))){
+if(boat.markRoute){
+boat.markApproachSide=nextX<=leftCourseEdge?-1:1;
+}else{
 beginTurn(boat);
+}
 }
 boat.trail.push({x:boat.x,y:boat.y});
 }
@@ -495,19 +567,22 @@ if(!width||!height)return;
 const aspect=height/width;
 const velocity=.0167*(speed/12);
 const motions=boats.map(boat=>{
+const previousHeading=boat.displayHeading??boat.heading??sailingHeading(boat);
 const heading=steerBoat(boat,dt,aspect);
 const pixelsPerSecond=heading===undefined?0:velocity*height;
-return {boat,heading,vx:pixelsPerSecond*Math.sin(heading??0),vy:-pixelsPerSecond*Math.cos(heading??0)};
+return {boat,previousHeading,heading,vx:pixelsPerSecond*Math.sin(heading??0),vy:-pixelsPerSecond*Math.cos(heading??0)};
 });
 const steering=motions.map(motion=>{
-if(motion.heading!==undefined&&motion.boat.side===-1&&motion.boat.leg==='upwind'){
+if(motion.heading!==undefined&&motion.boat.side===-1&&motion.boat.leg==='upwind'&&!motion.boat.markBypass&&motion.boat.y!==markWaypointY){
 return portAvoidance(motion,motions,width,height);
 }
 motion.boat.starboardConflicts=null;
 return {heading:motion.heading,speedFactor:1};
 });
-motions.forEach(({boat},index)=>{
-const {heading,speedFactor}=steering[index];
+motions.forEach(({boat,previousHeading},index)=>{
+const planned=steering[index];
+const {heading,speedFactor}=boat.leg==='upwind'&&planned.heading!==undefined
+  ?steerAroundMark(boat,planned,dt,velocity,width,height):planned;
 if(boat.leg==='rounding'){
 advanceRounding(boat,velocity*dt,aspect);
 boat.trail.push({x:boat.x,y:boat.y});
@@ -515,6 +590,7 @@ boat.trail.push({x:boat.x,y:boat.y});
 boat.heading=heading;
 moveBoat(boat,heading,velocity*speedFactor,dt,aspect);
 }
+updateDisplayHeading(boat,previousHeading,dt);
 });
 }
 function frame(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000||0),viewW=canvas.clientWidth,viewH=canvas.clientHeight;last=now;t=(now-startAt)/1000;updateWind();advanceFleet(dt,viewW,viewH);recordRaceFrame();if(boats[0].finishAt!=null||boats[0].missedFinish){running=false;clearInterval(interval);finished=true;if(boats[0].missedFinish)toast('フィニッシュラインの外を通過しました');else{finishPlace=rankedBoats().indexOf(boats[0])+1;toast(finishPlace+'位でフィニッシュ！')}}updateRaceButton();draw();}
@@ -526,7 +602,7 @@ function randomizeStartPositions(){
   }
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
-function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCallUntil=0;b.starboardConflicts=null;b.markRoute=false;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.markTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach((b,i)=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCallUntil=0;b.starboardConflicts=null;b.markRoute=false;b.markApproachSide=null;b.markBypass=false;b.displayHeading=null;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.markTarget=[.5,.25,.5,.75][i];b.tackInterval=[0,4,6,8][i];b.ai=[0,8,5,13][i]+windRandom()*3;b.routeBias=[0,-.12,0,.12][i]+(windRandom()-.5)*.03;b.reactionTime=[0,.6,1.1,1.7][i];b.decisionIn=windRandom()*b.reactionTime});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生終了':'リプレイ ×4';
 for(const id of ['replayBack','replayPause','replayForward'])$(id).hidden=!replaying;
 $('replayPause').textContent=replayPaused?'再開':'一時停止';
