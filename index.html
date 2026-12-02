@@ -6,10 +6,9 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap');
 :root{--navy:#071c2b;--panel:#0d293a;--panel2:#102f42;--line:#21465a;--muted:#94adbb;--white:#edf5f6;--aqua:#5be0d0;--orange:#ffb66e;--green:#a6e66f}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 8%,#12354a 0,transparent 34%),var(--navy);color:var(--white);font-family:Manrope,'Noto Sans JP',sans-serif;min-height:100vh}.shell{max-width:1260px;margin:auto;padding:10px 34px 38px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border:1px solid #397185;background:#0e3041;border-radius:12px;display:grid;place-items:center;color:var(--aqua);font-size:19px}.brand h1{font-size:14px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:800}.brand p{font-size:10px;letter-spacing:.12em;color:var(--muted);margin:3px 0 0}.topright{display:flex;align-items:center;gap:16px}.room{font:11px 'DM Mono',monospace;color:var(--muted);padding:9px 11px;border:1px solid var(--line);border-radius:8px}.room b{color:var(--white);letter-spacing:.1em}.live{font-size:10px;letter-spacing:.14em;color:var(--green);display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #a6e66f77}.title-row{display:flex;justify-content:space-between;align-items:end;margin:0 0 18px}.eyebrow{color:var(--aqua);font-size:10px;font-weight:700;letter-spacing:.22em}.race-title{display:flex;align-items:center;gap:12px;margin:0 0 4px;font-size:26px;line-height:1.4}.race-title img{width:2lh;height:2lh;flex:none}.race-title .app-version{display:inline-block;margin-inline-start:.5em;font:.55em "DM Mono",monospace;color:#41658a;letter-spacing:0;vertical-align:middle}.race-title h2{font-size:inherit;margin:0;letter-spacing:-.04em;white-space:nowrap}.title-row p{margin:0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);color:var(--white);background:#102a3a;padding:10px 14px;border-radius:8px;font:600 11px inherit;cursor:pointer;transition:.18s}.btn:hover{border-color:var(--aqua);transform:translateY(-1px)}.btn.primary{background:var(--aqua);border-color:var(--aqua);color:#07212b;font-weight:800}.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.race-card,.side-card{background:linear-gradient(145deg,#102f42,#0b2535);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 16px 50px #00111b55}.race-head{padding:16px 18px 13px;display:flex;justify-content:space-between;border-bottom:1px solid #1c4052;align-items:center}.race-head small{font-size:9px;letter-spacing:.16em;color:var(--muted)}.windstat{display:flex;align-items:center;gap:7px;font:11px 'DM Mono',monospace}.windstat strong{font-size:14px;color:var(--aqua)}.windicon{color:var(--aqua);font-size:19px}.canvas-wrap{position:relative;height:500px;background:#0a2835}canvas{width:100%;height:100%;display:block}.canvas-note{position:absolute;left:15px;top:13px;background:#071d2be0;border:1px solid #31566a;border-radius:6px;padding:8px 10px;font:9px 'DM Mono',monospace;color:#bed0d8;letter-spacing:.05em}.chartbottom{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #1c4052}.metric{padding:13px 18px;border-right:1px solid #1c4052}.metric:last-child{border:0}.metric label{display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}.metric strong{font:15px 'DM Mono',monospace}.metric small{font:10px 'DM Mono',monospace;color:var(--muted);margin-left:5px}.side{display:flex;flex-direction:column;gap:12px}.side-card{padding:16px}.sidehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.sidehead b{font-size:11px;letter-spacing:.08em}.sidehead span{font:9px 'DM Mono',monospace;color:var(--muted)}.windbox{background:#0b2433;border:1px solid #1f4355;border-radius:10px;padding:12px}.winddial{height:148px;display:grid;place-items:center;position:relative}.winddial svg{width:136px;height:136px}.windcenter{position:absolute;text-align:center;font:11px 'DM Mono',monospace;color:var(--aqua)}.windcenter b{display:block;font-size:20px;color:var(--white)}.diallabel{font:9px 'DM Mono',monospace;fill:#85a1af}.range{display:flex;justify-content:space-between;color:var(--muted);font:9px 'DM Mono',monospace;padding:4px 3px 0}.trend{margin-top:11px;padding-top:10px;border-top:1px solid #1e4052;display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}.trend b{color:var(--orange);font:10px 'DM Mono',monospace}.ranking{display:flex;flex-direction:column;gap:7px}.row{display:grid;grid-template-columns:22px 1fr auto;gap:9px;align-items:center;background:#0a2433;border:1px solid #1c3d4f;border-radius:8px;padding:9px 10px}.row.me{border-color:#408b87;background:#0d303e}.rank{font:10px 'DM Mono',monospace;color:#7190a0}.sailname{font-size:10px;font-weight:700}.sailname small{display:block;font:9px 'DM Mono',monospace;color:var(--muted);margin-top:3px}.distance{font:10px 'DM Mono',monospace;color:var(--aqua)}.swatch{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.control{border-color:#286b73;background:linear-gradient(135deg,#123d4b,#0d2b3b)}.control .sidehead{margin-bottom:7px}.control p{font-size:10px;color:var(--muted);line-height:1.6;margin:0 0 12px}.tackbtn{width:100%;padding:13px;border:0;border-radius:8px;background:var(--aqua);color:#06212a;font:800 12px 'Noto Sans JP',sans-serif;letter-spacing:.05em;cursor:pointer;box-shadow:0 5px 24px #5be0d022}.tackbtn:hover{filter:brightness(1.08)}.tackbtn:disabled{opacity:.45;cursor:default}.tackmeta{display:flex;justify-content:space-between;font:9px 'DM Mono',monospace;color:#a2bdc8;margin-top:10px}.foot{display:flex;justify-content:space-between;color:#7894a3;font-size:9px;margin:16px 2px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);padding:10px 14px;border:1px solid #427283;border-radius:8px;background:#102f42;color:var(--white);font-size:11px;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:800px){.shell{padding:10px 14px 18px}.topright .room{display:none}.grid{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.control{grid-column:1/-1}.canvas-wrap{height:420px}.title-row{align-items:start;gap:12px;flex-direction:column}.actions{align-self:stretch}.btn{flex:1}}@media(max-width:500px){.side{grid-template-columns:1fr}.control{grid-column:auto}.canvas-wrap{height:360px}.race-title{font-size:min(22px,4.7vw);gap:8px}.foot{flex-direction:column;gap:5px}}
- .course-controls{display:flex;align-items:center;gap:16px;padding:12px 18px;border-top:1px solid #1c4052;background:#0d293a}.course-controls .tackbtn{width:min(100%,240px);flex:0 0 auto}.course-controls .tackmeta{margin-top:0;flex:1}@media(max-width:500px){.course-controls{gap:10px;padding:10px}.course-controls .tackbtn{width:auto;min-width:0;flex:1}.course-controls .tackmeta{flex-direction:column;gap:4px;font-size:8px}}.canvas-wrap{overflow:hidden}#course{touch-action:none}.canvas-note{pointer-events:none;max-width:calc(100% - 150px)}.grid > .tackbtn{min-height:44px;padding:8px 14px;touch-action:manipulation}
-.zoom-controls{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}.zoom-controls button{width:calc(44px * 2 / 3);height:calc(44px * 2 / 3);padding:0;border:1px solid #427283;border-radius:8px;background:#102f42;color:#edf5f6;font-size:12px;touch-action:manipulation;cursor:pointer}.zoom-controls button:disabled{opacity:.45}.zoom-controls #zoomReset{font-size:9px}
+ .course-controls{display:flex;align-items:center;gap:16px;padding:12px 18px;border-top:1px solid #1c4052;background:#0d293a}.course-controls .tackbtn{width:min(100%,240px);flex:0 0 auto}.course-controls .tackmeta{margin-top:0;flex:1}@media(max-width:500px){.course-controls{gap:10px;padding:10px}.course-controls .tackbtn{width:auto;min-width:0;flex:1}.course-controls .tackmeta{flex-direction:column;gap:4px;font-size:8px}}.canvas-wrap{overflow:hidden}.canvas-note{pointer-events:none;max-width:calc(100% - 150px)}.grid > .tackbtn{min-height:44px;padding:8px 14px;touch-action:manipulation}
 :root{--navy:#f5f9ff;--panel:#ffffff;--panel2:#edf5ff;--line:#c7daee;--muted:#58738e;--white:#173b60;--aqua:#176ad1;--orange:#b96b22;--green:#246fba}
-body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo{background:#e7f1ff;border-color:#b9d3f3;color:#176ad1}.dot{background:#176ad1;box-shadow:0 0 8px #176ad133}.btn{background:#ffffff;color:#24517d}.btn.primary,.tackbtn{background:#176ad1;color:#ffffff;border-color:#176ad1}.race-card,.side-card{background:#ffffff;box-shadow:0 12px 32px #215ca012}.race-head,.chartbottom,.metric,.course-controls{border-color:#d3e2f2}.canvas-wrap{background:#f3f8ff}.canvas-note{background:#ffffffed;border-color:#bfd6ef;color:#3d638a}.course-controls{background:#f2f7fd}.tackmeta{color:#58738e}.row{background:#f7faff;border-color:#d5e3f2}.row.me{background:#e9f3ff;border-color:#7bafea}.rank{color:#58738e}.distance{color:#176ad1}.control{background:#f0f6ff;border-color:#b8d3f2}.foot{color:#58738e}.toast{background:#ffffff;color:#173b60;border-color:#96bce8;box-shadow:0 5px 20px #215ca01a}.zoom-controls button{background:#ffffff;color:#176ad1;border-color:#a6c7eb}.tackbtn{box-shadow:0 5px 18px #176ad126}
+body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo{background:#e7f1ff;border-color:#b9d3f3;color:#176ad1}.dot{background:#176ad1;box-shadow:0 0 8px #176ad133}.btn{background:#ffffff;color:#24517d}.btn.primary,.tackbtn{background:#176ad1;color:#ffffff;border-color:#176ad1}.race-card,.side-card{background:#ffffff;box-shadow:0 12px 32px #215ca012}.race-head,.chartbottom,.metric,.course-controls{border-color:#d3e2f2}.canvas-wrap{background:#f3f8ff}.canvas-note{background:#ffffffed;border-color:#bfd6ef;color:#3d638a}.course-controls{background:#f2f7fd}.tackmeta{color:#58738e}.row{background:#f7faff;border-color:#d5e3f2}.row.me{background:#e9f3ff;border-color:#7bafea}.rank{color:#58738e}.distance{color:#176ad1}.control{background:#f0f6ff;border-color:#b8d3f2}.foot{color:#58738e}.toast{background:#ffffff;color:#173b60;border-color:#96bce8;box-shadow:0 5px 20px #215ca01a}.tackbtn{box-shadow:0 5px 18px #176ad126}
 .map-ranking{padding:4px 12px;background:#fff;border:1px solid #bfd6ef;border-radius:10px;box-shadow:0 3px 12px #215ca012}
 .map-ranking ol{--ranking-gap:clamp(17px,6vw,40px);list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:var(--ranking-gap)}
 .map-ranking li{position:relative;display:grid;justify-items:center;gap:1px;padding:2px 0;font-size:10px;color:#173b60;white-space:nowrap}
@@ -24,7 +23,7 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <body><main class="shell">
 
 <section class="title-row"><div class="race-title"><img src="icon.png" alt=""><h2>琉大医学部ボードセイリング部<br>コースレースシュミレーター<span class="app-version" id="appVersion"></span></h2></div></section>
-<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="zoom-controls" role="group" aria-label="コースの拡大縮小"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" aria-label="等倍でコース全体を表示">1×</button><button id="zoomIn" aria-label="拡大">＋</button></div><div class="replay-controls" role="group" aria-label="リプレイ操作">
+<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="replay-controls" role="group" aria-label="リプレイ操作">
 <button class="replay-button" id="replayBack" hidden>10秒戻す</button>
 <button class="replay-button" id="replayPause" hidden>一時停止</button>
 <button class="replay-button" id="replayForward" hidden>10秒進む</button>
@@ -93,31 +92,51 @@ updateRaceButton();
 }
 function startReplay(){
 if(running||!finished||raceFrames.length<2)return;
-replayTrails=boats.map(boat=>boat.trail.slice());replayIndex=0;replayPosition=raceFrames[0].time;replayPaused=false;replayStarted=performance.now();replaying=true;finished=false;
+replayTrails=boats.map(boat=>boat.trail.slice());replayIndex=0;replayPosition=raceFrames[0].time;replayPaused=false;replayStarted=performance.now();replaying=true;finished=false;resetView();
 applyReplayFrame(raceFrames[0]);updateRaceButton();draw();clearInterval(replayTimer);replayTimer=setInterval(()=>replayFrame(performance.now()),50);
 }
 
-const view={zoom:1,x:0,y:0},pointers=new Map();
-function centerView(){view.x=view.zoom===1?0:canvas.clientWidth*(.5-boats[0].x*view.zoom);view.y=view.zoom===1?0:canvas.clientHeight*(.5-boats[0].y*view.zoom);}
-function setZoom(value){view.zoom=Math.max(1,Math.min(3,value));draw();}
-document.getElementById('zoomIn').addEventListener('click',()=>setZoom(view.zoom+.25));
-document.getElementById('zoomOut').addEventListener('click',()=>setZoom(view.zoom-.25));
-document.getElementById('zoomReset').addEventListener('click',()=>setZoom(1));
-function pointerPosition(event){const rect=canvas.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};}
-canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;pointers.set(event.pointerId,pointerPosition(event));canvas.setPointerCapture(event.pointerId);});
-canvas.addEventListener('pointermove',event=>{
-if(!pointers.has(event.pointerId))return;
-const before=[...pointers.values()],current=pointerPosition(event);
-pointers.set(event.pointerId,current);
-if(pointers.size===2){
-const after=[...pointers.values()];
-const oldDistance=Math.hypot(before[1].x-before[0].x,before[1].y-before[0].y);
-const newDistance=Math.hypot(after[1].x-after[0].x,after[1].y-after[0].y);
-if(oldDistance>0)setZoom(view.zoom*newDistance/oldDistance);
+const view={zoom:1,x:0,y:0,updatedAt:null};
+function resetView(){Object.assign(view,{zoom:1,x:0,y:0,updatedAt:null});}
+function frameCourse(width,height,now){
+if(!running&&!finished&&!replaying){
+resetView();
+return;
 }
 
-});
-for(const eventName of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(eventName,event=>pointers.delete(event.pointerId));
+const boatSidePadding=22,boatTopPadding=20,boatBottomPadding=30;
+let left=Math.min(...boats.map(boat=>boat.x*width-boatSidePadding));
+let right=Math.max(...boats.map(boat=>boat.x*width+boatSidePadding));
+let top=Math.min(...boats.map(boat=>boat.y*height-boatTopPadding));
+let bottom=Math.max(...boats.map(boat=>boat.y*height+boatBottomPadding));
+if(boats[0].leg==='downwind'&&boats[0].y>=markApproach.y){
+left=Math.min(left,startLineLeft*width-8,(width-64)/2);
+right=Math.max(right,startLineRight*width+8,(width+64)/2);
+top=Math.min(top,startLineY*height-8);
+bottom=Math.max(bottom,startLineY*height+24);
+}else{
+const markX=markApproach.left*width,markY=markApproach.y*height;
+ctx.save();
+ctx.font='600 9px Manrope';
+left=Math.min(left,markX-12-ctx.measureText('WINDWARD MARK').width);
+ctx.restore();
+right=Math.max(right,markX+markRadius);
+top=Math.min(top,markY-markRadius);
+bottom=Math.max(bottom,markY+markRadius);
+}
+
+const padding=10,topPadding=replaying?54:padding;
+const maxZoom=Math.min((width-2*padding)/(right-left),(height-topPadding-padding)/(bottom-top));
+const elapsed=view.updatedAt===null?0:Math.max(0,now-view.updatedAt);
+const blend=1-Math.exp(-elapsed/400);
+view.updatedAt=now;
+// Pull back immediately if necessary, then ease in as the visible region gets smaller.
+view.zoom=Math.min(maxZoom,view.zoom+(maxZoom-view.zoom)*blend);
+const minX=padding-left*view.zoom,maxX=width-padding-right*view.zoom;
+const minY=topPadding-top*view.zoom,maxY=height-padding-bottom*view.zoom;
+view.x=limit(view.x+((minX+maxX)/2-view.x)*blend,minX,maxX);
+view.y=limit(view.y+((minY+maxY)/2-view.y)*blend,minY,maxY);
+}
 let windSpeedPhase=0,windSpeedRate=.16;
 function windRandom(){const value=new Uint32Array(1);globalThis.crypto.getRandomValues(value);return value[0]/4294967296;}
 const markApproach={left:.5,right:.54125,y:.16};
@@ -128,7 +147,7 @@ const markLaylineMargin=5*Math.PI/180,markLaylineTolerance=4*Math.PI/180;
 function randomizeCourse(){const reach=(startLineY-markApproach.y)*Math.tan((closeHauledAngle-30)*Math.PI/180)*(canvas.clientHeight/canvas.clientWidth);const minimum=Math.max(.3,.54-reach+.015-.04125),maximum=Math.min(.7,.48+reach-.015);markApproach.left=minimum<=maximum?minimum+Math.random()*(maximum-minimum):(.48+.54-.04125)/2;markApproach.right=markApproach.left+.04125;}
 const $=id=>document.getElementById(id);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(showToastTimer);showToastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function fit(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}new ResizeObserver(fit).observe(canvas);
-function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderMapRanking();centerView();const zoomLabel=Number(view.zoom.toFixed(2))+'×';$('zoomReset').textContent=zoomLabel;$('zoomReset').setAttribute('aria-label','現在の倍率 '+zoomLabel+'。押すと等倍で全体を表示');$('zoomReset').title='等倍で全体を表示';$('zoomOut').disabled=view.zoom<=1;$('zoomIn').disabled=view.zoom>=3;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.zoom,view.zoom);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#edf5ff');ctx.fillStyle=g;ctx.fillRect(-view.x/view.zoom,-view.y/view.zoom,w/view.zoom,h/view.zoom);
+function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderMapRanking();frameCourse(w,h,performance.now());ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.zoom,view.zoom);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#edf5ff');ctx.fillStyle=g;ctx.fillRect(-view.x/view.zoom,-view.y/view.zoom,w/view.zoom,h/view.zoom);
 const mapLeft=-view.x/view.zoom,mapTop=-view.y/view.zoom,mapRight=mapLeft+w/view.zoom,mapBottom=mapTop+h/view.zoom;
 ctx.strokeStyle='#b8cfe7';ctx.lineWidth=1;ctx.setLineDash([2,5]);
 for(let gridY=Math.floor(mapTop/34)*34;gridY<=mapBottom;gridY+=34){ctx.beginPath();ctx.moveTo(mapLeft,gridY);ctx.lineTo(mapRight,gridY);ctx.stroke();}
@@ -378,7 +397,7 @@ return bearing;
 }
 function portSpeedFactor(port,motions,width,height){
 const {boat,vx,vy}=port;
-const lookahead=4,slowdownWindow=.25,crossingGap=.10;
+const lookahead=4,slowdownWindow=.10,crossingGap=.10;
 let factor=1;
 for(const starboard of motions){
 const other=starboard.boat;
@@ -544,7 +563,7 @@ function randomizeStartPositions(){
   }
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
-function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;view.zoom=1;view.x=0;view.y=0;pointers.clear();boats.forEach(b=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCall=false;b.markRoute=null;b.displayHeading=null;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.startTack=b.side;b.tackCooldown=0;b.windTackFor=0});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function startRace(){if(running)return;stopReplay();if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;resetView();boats.forEach(b=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCall=false;b.markRoute=null;b.displayHeading=null;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.startTack=b.side;b.tackCooldown=0;b.windTackFor=0});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生終了':'リプレイ ×4';
 for(const id of ['replayBack','replayPause','replayForward'])$(id).hidden=!replaying;
 $('replayPause').textContent=replayPaused?'再開':'一時停止';
