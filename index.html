@@ -365,36 +365,52 @@ if(enter>exit)return Infinity;
 }
 return enter;
 }
-function portSpeedFactor(port,motions,width,height){
-const {boat,heading,vx,vy}=port;
-const sin=Math.sin(heading),cos=Math.cos(heading);
-const starboard=motions.filter(other=>other.boat.side===1&&other.boat.leg==='upwind'&&other.boat.finishAt==null);
+function portAvoidance(port,motions,width,height){
+const {boat,heading}=port;
 const horizon=4;
-const conflicts=new Set();
-let bestFactor=0,bestTime=0;
-for(const factor of [1,.75,.5,.25,0]){
-let firstContact=Infinity;
-for(const other of starboard){
-const x=(other.boat.x-boat.x)*width,y=(other.boat.y-boat.y)*height;
-const relativeX=other.vx-vx*factor,relativeY=other.vy-vy*factor;
-const contact=hullContactTime(x*cos+y*sin,y*cos-x*sin,
-relativeX*cos+relativeY*sin,relativeY*cos-relativeX*sin,horizon);
-firstContact=Math.min(firstContact,contact);
-if(factor===1&&contact!==Infinity)conflicts.add(other.boat);
+const speed=Math.hypot(port.vx,port.vy);
+const starboard=motions.filter(other=>other.boat.side===1&&other.boat.leg==='upwind'&&other.heading!==undefined)
+  .map(({boat:other,vx,vy})=>({boat:other,x:(other.x-boat.x)*width,y:(other.y-boat.y)*height,vx,vy}));
+function contact(other,bearing,vx,vy,lookahead){
+const sin=Math.sin(bearing),cos=Math.cos(bearing);
+const relativeX=other.vx-vx,relativeY=other.vy-vy;
+return hullContactTime(other.x*cos+other.y*sin,other.y*cos-other.x*sin,
+  relativeX*cos+relativeY*sin,relativeY*cos-relativeX*sin,lookahead);
 }
-if(factor===1){
-for(const other of conflicts){
+const threats=starboard.filter(other=>contact(other,heading,port.vx,port.vy,horizon)!==Infinity);
+for(const {boat:other} of threats){
 if(!boat.starboardConflicts?.has(other))other.starboardCallUntil=t+2;
 }
-boat.starboardConflicts=conflicts;
+boat.starboardConflicts=new Set(threats.map(other=>other.boat));
+if(!threats.length)return {heading,speedFactor:1};
+
+const finishX=limit(boat.x,startLineLeft,startLineRight);
+const fromFinishX=(boat.x-finishX)*width,fromFinishY=(boat.y-startLineY)*height;
+const firstBearing=Math.max(heading,(wind+closeHauledAngle)*Math.PI/180);
+const beamReach=Math.min(90,wind+90)*Math.PI/180;
+const step=Math.PI/180;
+for(let bearing=Math.min(firstBearing+step,beamReach);bearing>firstBearing;){
+const vx=speed*Math.sin(bearing),vy=-speed*Math.cos(bearing);
+// The squared distance to the finish segment is convex along this heading.
+if(fromFinishX*vx+fromFinishY*vy>=-1e-8){
+let lookahead=horizon;
+const passesAstern=threats.every(other=>{
+const determinant=vx*other.vy-vy*other.vx;
+if(Math.abs(determinant)<1e-8)return false;
+const portTime=(other.x*other.vy-other.y*other.vx)/determinant;
+const starboardTime=(other.x*vy-other.y*vx)/determinant;
+if(portTime<0||starboardTime>=portTime)return false;
+lookahead=Math.max(lookahead,portTime);
+return true;
+});
+if(passesAstern&&starboard.every(other=>contact(other,bearing,vx,vy,lookahead)===Infinity)){
+return {heading:bearing,speedFactor:1};
 }
-if(firstContact===Infinity)return factor;
-if(firstContact>bestTime){
-bestTime=firstContact;
-bestFactor=factor;
 }
+if(bearing===beamReach)break;
+bearing=Math.min(beamReach,bearing+step);
 }
-return bestFactor;
+return {heading,speedFactor:0};
 }
 function beginRounding(boat,aspect){
 boat.leg='rounding';
@@ -456,18 +472,22 @@ const heading=steerBoat(boat,dt,aspect);
 const pixelsPerSecond=heading===undefined?0:velocity*height;
 return {boat,heading,vx:pixelsPerSecond*Math.sin(heading??0),vy:-pixelsPerSecond*Math.cos(heading??0)};
 });
-const speeds=motions.map(motion=>{
+const steering=motions.map(motion=>{
 if(motion.heading!==undefined&&motion.boat.side===-1&&motion.boat.leg==='upwind'){
-return velocity*portSpeedFactor(motion,motions,width,height);
+return portAvoidance(motion,motions,width,height);
 }
 motion.boat.starboardConflicts=null;
-return velocity;
+return {heading:motion.heading,speedFactor:1};
 });
-motions.forEach(({boat,heading},index)=>{
+motions.forEach(({boat},index)=>{
+const {heading,speedFactor}=steering[index];
 if(boat.leg==='rounding'){
 advanceRounding(boat,velocity*dt,aspect);
 boat.trail.push({x:boat.x,y:boat.y});
-}else if(heading!==undefined)moveBoat(boat,heading,speeds[index],dt,aspect);
+}else if(heading!==undefined){
+boat.heading=heading;
+moveBoat(boat,heading,velocity*speedFactor,dt,aspect);
+}
 });
 }
 function frame(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000||0),viewW=canvas.clientWidth,viewH=canvas.clientHeight;last=now;t=(now-startAt)/1000;updateWind();advanceFleet(dt,viewW,viewH);recordRaceFrame();if(boats[0].finishAt!=null||boats[0].missedFinish){running=false;clearInterval(interval);finished=true;if(boats[0].missedFinish)toast('フィニッシュラインの外を通過しました');else{finishPlace=rankedBoats().indexOf(boats[0])+1;toast(finishPlace+'位でフィニッシュ！')}}updateRaceButton();draw();}
