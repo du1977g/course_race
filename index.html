@@ -39,7 +39,6 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 (()=>{
 const startLineY=.87,startLineLeft=.445,startLineRight=.555;
 const hullOutline=[[0,-12],[7,8],[0,5],[-7,8]];
-const hullEnvelope=hullOutline.filter((_,index)=>index!==2);
 const boatDotRadius=2;
 const hullStrokeWidth=1.2;
 const leftCourseEdge=.05,rightCourseEdge=.95;
@@ -369,101 +368,29 @@ if(Math.abs(relative)>=closeHauledAngle&&Math.sign(relative)===-boat.side)bearin
 boat.heading=bearing;
 return bearing;
 }
-function orientedHull(heading){
-const sin=Math.sin(heading),cos=Math.cos(heading);
-return hullEnvelope.map(([x,y])=>[x*cos-y*sin,x*sin+y*cos]);
-}
-function hullsContact(portHull,starboard,xVelocity,yVelocity,horizon){
-let enter=0,exit=horizon;
-const vx=starboard.vx-xVelocity,vy=starboard.vy-yVelocity;
-// Intersect the time intervals when the hulls overlap on each separating axis.
-for(const hull of [portHull,starboard.hull]){
-for(let i=0;i<hull.length;i++){
-const [ax,ay]=hull[i],[bx,by]=hull[(i+1)%hull.length];
-const length=Math.hypot(bx-ax,by-ay);
-const nx=(ay-by)/length,ny=(bx-ax)/length;
-const port=portHull.map(([x,y])=>x*nx+y*ny);
-const other=starboard.hull.map(([x,y])=>x*nx+y*ny);
-const offset=starboard.x*nx+starboard.y*ny;
-const rate=vx*nx+vy*ny;
-const low=Math.min(...port)-Math.max(...other)-offset-hullStrokeWidth;
-const high=Math.max(...port)-Math.min(...other)-offset+hullStrokeWidth;
-if(Math.abs(rate)<1e-9){
-if(low>0||high<0)return false;
-continue;
-}
-const first=low/rate,last=high/rate;
-enter=Math.max(enter,Math.min(first,last));
-exit=Math.min(exit,Math.max(first,last));
-if(enter>exit)return false;
-}
-}
-return true;
-}
-function portAvoidance(port,motions,width,height,dt){
-const {boat,heading}=port;
-const horizon=4;
-const speed=Math.hypot(port.vx,port.vy);
-const starboard=motions.filter(other=>other.boat.side===1&&other.boat.leg==='upwind'&&other.boat.y>=markApproach.y&&other.heading!==undefined)
-  .map(({boat:other,heading,vx,vy})=>({boat:other,x:(other.x-boat.x)*width,y:(other.y-boat.y)*height,vx,vy,hull:orientedHull(heading)}));
-const originalHull=orientedHull(heading);
-const threats=starboard.filter(other=>hullsContact(originalHull,other,port.vx,port.vy,horizon));
-for(const {boat:other} of threats){
-if(!boat.starboardConflicts?.has(other))other.starboardCallUntil=t+2;
-}
-boat.starboardConflicts=new Set(threats.map(other=>other.boat));
-if(!threats.length)return {heading,speedFactor:1};
-
-function canPassAstern(hull,vx,vy){
-let lookahead=horizon;
-for(const other of threats){
-const determinant=vx*other.vy-vy*other.vx;
+function portSpeedFactor(port,motions,width,height){
+const {boat,vx,vy}=port;
+const lookahead=4,slowdownWindow=.8,crossingGap=.10;
+let factor=1;
+const conflicts=new Set();
+for(const starboard of motions){
+const other=starboard.boat;
+if(other.side!==1||other.leg!=='upwind'||other.y<markApproach.y||starboard.heading===undefined)continue;
+const determinant=vx*starboard.vy-vy*starboard.vx;
 if(Math.abs(determinant)<1e-8)continue;
-const portTime=(other.x*other.vy-other.y*other.vx)/determinant;
-const starboardTime=(other.x*vy-other.y*vx)/determinant;
-if(portTime<0||starboardTime<0)continue;
-if(starboardTime>=portTime)return false;
-lookahead=Math.max(lookahead,portTime);
+const dx=(other.x-boat.x)*width,dy=(other.y-boat.y)*height;
+const portTime=(dx*starboard.vy-dy*starboard.vx)/determinant;
+const starboardTime=(dx*vy-dy*vx)/determinant;
+const yieldUntil=starboardTime+crossingGap;
+if(portTime<0||portTime>slowdownWindow||starboardTime>lookahead||yieldUntil<=portTime)continue;
+if(boat.y+vy*portTime/height<markApproach.y)continue;
+conflicts.add(other);
+if(!boat.starboardConflicts?.has(other))other.starboardCallUntil=t+2;
+// Keep the port course and time its center to cross just after starboard.
+factor=Math.min(factor,portTime/yieldUntil);
 }
-return starboard.every(other=>!hullsContact(hull,other,vx,vy,lookahead));
-}
-const finishX=limit(boat.x,startLineLeft,startLineRight);
-const fromFinishX=(boat.x-finishX)*width,fromFinishY=(boat.y-startLineY)*height;
-const firstBearing=Math.max(heading,(wind+closeHauledAngle)*Math.PI/180);
-const beamReach=Math.min(90,wind+90)*Math.PI/180;
-const step=Math.PI/180;
-for(let bearing=Math.min(firstBearing+step,beamReach);bearing>firstBearing;){
-const vx=speed*Math.sin(bearing),vy=-speed*Math.cos(bearing);
-if(fromFinishX*vx+fromFinishY*vy>=-1e-8&&canPassAstern(orientedHull(bearing),vx,vy)){
-return {heading:bearing,speedFactor:1};
-}
-if(bearing===beamReach)break;
-bearing=Math.min(beamReach,bearing+step);
-}
-
-// Find the smallest speed reduction that lets the starboard hull clear first.
-function avoidAtSpeed(isSafe){
-const steps=16;
-for(let i=steps-1;i>=0;i--){
-let low=i/steps;
-if(!isSafe(low))continue;
-let high=(i+1)/steps;
-for(let j=0;j<8;j++){
-const mid=(low+high)/2;
-if(isSafe(mid))low=mid;
-else high=mid;
-}
-return low;
-}
-return 0;
-}
-let speedFactor=avoidAtSpeed(factor=>canPassAstern(originalHull,port.vx*factor,port.vy*factor));
-if(speedFactor===0&&starboard.some(other=>hullsContact(originalHull,other,0,0,horizon))){
-// When the starboard hull would hit a stationary port boat, keep moving while there is room.
-const canAdvance=factor=>starboard.every(other=>!hullsContact(originalHull,other,port.vx*factor,port.vy*factor,dt));
-speedFactor=canAdvance(1)?1:avoidAtSpeed(canAdvance);
-}
-return {heading,speedFactor};
+boat.starboardConflicts=conflicts;
+return factor;
 }
 function updateDisplayHeading(boat,previous,dt){
 const nearMark=Boolean(boat.markRoute)||
@@ -582,20 +509,19 @@ const boatVelocity=boat.leg==='downwind'?velocity*downwindSpeedMultiplier:veloci
 const pixelsPerSecond=heading===undefined?0:boatVelocity*height;
 return {boat,previousHeading,heading,boatVelocity,vx:pixelsPerSecond*Math.sin(heading??0),vy:-pixelsPerSecond*Math.cos(heading??0)};
 });
-const steering=motions.map(motion=>{
+const speedFactors=motions.map(motion=>{
 if(motion.heading!==undefined&&motion.boat.side===-1&&motion.boat.leg==='upwind'&&motion.boat.y>=markApproach.y){
-return portAvoidance(motion,motions,width,height,dt);
+return portSpeedFactor(motion,motions,width,height);
 }
 motion.boat.starboardConflicts=null;
-return {heading:motion.heading,speedFactor:1};
+return 1;
 });
-motions.forEach(({boat,previousHeading,boatVelocity},index)=>{
-const {heading,speedFactor}=steering[index];
+motions.forEach(({boat,previousHeading,heading,boatVelocity},index)=>{
 if(boat.markRoute){
 advanceMarkRoute(boat,velocity*dt*height,width,height);
 }else if(heading!==undefined){
 boat.heading=heading;
-moveBoat(boat,heading,boatVelocity*speedFactor,dt,aspect);
+moveBoat(boat,heading,boatVelocity*speedFactors[index],dt,aspect);
 }
 updateDisplayHeading(boat,previousHeading,dt);
 });
