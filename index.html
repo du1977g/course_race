@@ -96,8 +96,12 @@ replayTrails=boats.map(boat=>boat.trail.slice());replayIndex=0;replayPosition=ra
 applyReplayFrame(raceFrames[0]);updateRaceButton();draw();clearInterval(replayTimer);replayTimer=setInterval(()=>replayFrame(performance.now()),50);
 }
 
-const view={zoom:1,x:0,y:0,updatedAt:null};
-function resetView(){Object.assign(view,{zoom:1,x:0,y:0,updatedAt:null});}
+const view={zoom:1,x:0,y:0,finishReveal:0,updatedAt:null};
+function resetView(){Object.assign(view,{zoom:1,x:0,y:0,finishReveal:0,updatedAt:null});}
+function cameraEase(progress){
+const p=limit(progress,0,1);
+return p*p*(3-2*p);
+}
 function frameCourse(width,height,now){
 if(replaying||(!running&&!finished)){
 resetView();
@@ -109,21 +113,28 @@ let left=Math.min(...boats.map(boat=>boat.x*width-boatSidePadding));
 let right=Math.max(...boats.map(boat=>boat.x*width+boatSidePadding));
 let top=Math.min(...boats.map(boat=>boat.y*height-boatTopPadding));
 let bottom=Math.max(...boats.map(boat=>boat.y*height+boatBottomPadding));
-if(boats[0].leg==='downwind'&&boats[0].y>=markApproach.y){
-left=Math.min(left,startLineLeft*width-8,(width-64)/2);
-right=Math.max(right,startLineRight*width+8,(width+64)/2);
-top=Math.min(top,startLineY*height-8);
-bottom=Math.max(bottom,startLineY*height+24);
-}else{
+const own=boats[0];
 const markX=markApproach.left*width,markY=markApproach.y*height;
+const waypointDistance=Math.hypot(own.x*width-markX,own.y*height-markY+hullLength/2);
+const downwind=own.leg==='downwind';
+// Bring the finish into frame before the waypoint and ease the mark out after rounding.
+view.finishReveal=Math.max(view.finishReveal,downwind?1:cameraEase(1-waypointDistance/(height*.14)));
+const markWeight=downwind?1-cameraEase((own.y-markApproach.y)/.12):1;
+function includeTarget(targetLeft,targetTop,targetRight,targetBottom,weight){
+left+=Math.min(0,targetLeft-left)*weight;
+top+=Math.min(0,targetTop-top)*weight;
+right+=Math.max(0,targetRight-right)*weight;
+bottom+=Math.max(0,targetBottom-bottom)*weight;
+}
+if(markWeight>0){
 ctx.save();
 ctx.font='600 9px Manrope';
-left=Math.min(left,markX-12-ctx.measureText('WINDWARD MARK').width);
+const markLabelLeft=markX-12-ctx.measureText('WINDWARD MARK').width;
 ctx.restore();
-right=Math.max(right,markX+markRadius);
-top=Math.min(top,markY-markRadius);
-bottom=Math.max(bottom,markY+markRadius);
+includeTarget(markLabelLeft,markY-markRadius,markX+markRadius,markY+markRadius,markWeight);
 }
+includeTarget(Math.min(startLineLeft*width-8,(width-64)/2),startLineY*height-8,
+  Math.max(startLineRight*width+8,(width+64)/2),startLineY*height+24,view.finishReveal);
 
 const padding=10;
 const maxZoom=Math.min(2.5,(width-2*padding)/(right-left),(height-2*padding)/(bottom-top));
