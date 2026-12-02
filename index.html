@@ -41,7 +41,7 @@ const hullOutline=[[0,-12],[7,8],[0,5],[-7,8]];
 const boatDotRadius=2;
 const hullStrokeWidth=1.2;
 const leftCourseEdge=.05,rightCourseEdge=.95;
-const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#5be0d0',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'BLUE',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0},{name:'VIOLET',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0},{name:'ORANGE',color:'#f49332',sail:'AUS 14',y:startLineY,side:1,dist:0},{name:'GREEN',color:'#47b963',sail:'AUS 26',y:startLineY,side:1,dist:0}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
+const canvas=document.getElementById('course'),ctx=canvas.getContext('2d');const boats=[{name:'あなた',color:'#f5d328',sail:'JPN 07',y:startLineY,side:1,dist:0,human:true},{name:'BLUE',color:'#529dff',sail:'USA 21',y:startLineY,side:1,dist:0},{name:'VIOLET',color:'#bd9cff',sail:'NZL 03',y:startLineY,side:1,dist:0},{name:'ORANGE',color:'#f49332',sail:'AUS 14',y:startLineY,side:1,dist:0},{name:'GREEN',color:'#47b963',sail:'AUS 26',y:startLineY,side:1,dist:0}];let running=false,finished=false,startAt=0,last=0,t=0,wind=0,windFrom=0,windTarget=0,windStart=0,windDuration=6,speed=12,interval=0,showToastTimer;
 const closeHauledAngle=55,downwindAngle=30,downwindSpeedMultiplier=1.5,approachProgress=.9,starboardSeconds=2;
 const cpuTactics={
 BLUE:{windDelay:.55,activeFirstHalf:true,offset:0,mergeAt:.50,laneWidth:.055,activeCooldown:2.5},
@@ -444,7 +444,7 @@ const heading=Math.atan2(dx,dy);
 const relative=Math.atan2(Math.sin(heading-windBearing),Math.cos(heading-windBearing));
 const distance=Math.hypot(dx,dy);
 if(distance===0)return {heading:sailingHeading(boat,1),remaining:0,side:1};
-const margin=boat.side===1?0:markLaylineMargin;
+const margin=boat.side===1||boat.markRoute==='final'?0:markLaylineMargin;
 if(relative<=-closeHauled-margin+1e-12){
 return {heading,remaining:distance,side:1};
 }
@@ -499,6 +499,9 @@ boat.markRoute='right';
 }else if(boat.markRoute==='right'){
 boat.x=(markX+markTransferClearance)/width;
 boat.markRoute='approach';
+}else if(side===-1){
+// The planned tack point was reached. Commit to the final leg if it is still sailable.
+boat.markRoute='final';
 }else if(side===1){
 boat.x=markApproach.left;
 boat.y=waypointY/height;
