@@ -23,7 +23,9 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <body><main class="shell">
 
 <section class="title-row"><div class="race-title"><img src="icon.png" alt=""><h2>琉大医学部ボードセイリング部<br>コースレースシュミレーター<span class="app-version" id="appVersion"></span></h2></div></section>
-<div class="grid"><section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="replay-controls" role="group" aria-label="リプレイ操作">
+<div class="grid">
+<aside class="map-ranking" aria-label="現在の順位"><ol id="raceRanking" role="list"></ol></aside>
+<section class="race-card"><div class="canvas-wrap"><canvas id="course"></canvas><div class="replay-controls" role="group" aria-label="リプレイ操作">
 <button class="replay-button" id="replayBack" hidden>10秒戻す</button>
 <button class="replay-button" id="replayPause" hidden>一時停止</button>
 <button class="replay-button" id="replayForward" hidden>10秒進む</button>
@@ -33,7 +35,6 @@ body{background:linear-gradient(145deg,#ffffff,#edf5ff);color:var(--white)}.logo
 <button class="tackbtn spectate-btn" id="spectate">閲覧モード</button>
 <button class="tackbtn" id="tack">レース開始</button>
 </div>
-<aside class="map-ranking" aria-label="現在の順位"><ol id="raceRanking" role="list"></ol></aside>
 </div>
 </main><div class="toast" id="toast"></div>
 <script src="version.js"></script>
