@@ -615,15 +615,33 @@ function randomizeStartPositions(){
   }
   boats.forEach((boat,i)=>{boat.x=positions[i];});
 }
-function startRace(watch=false){if(running)return;stopReplay();spectating=watch;boats[0].human=!spectating;if(finished)randomizeStartPositions();raceFrames=[];finishPlace=null;finished=false;resetView();boats.forEach(b=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCall=false;b.markRoute=null;b.displayHeading=null;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=b.human?1:(windRandom()<.5?1:-1);b.startTack=b.side;b.tackCooldown=0;b.windTackFor=0});t=0;resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw()}
+function resetRace(){
+raceFrames=[];finishPlace=null;finished=false;t=0;resetView();
+boats.forEach(b=>{b.y=startLineY;b.trail=[{x:b.x,y:b.y}];b.dist=0;b.finishAt=null;b.missedFinish=false;b.starboardCall=false;b.markRoute=null;b.displayHeading=null;b.finishAssist=false;b.jibeAvailableAt=0;b.leg='upwind';b.heading=null;b.turning=false;b.turnElapsed=0;b.side=1;b.startTack=1;b.tackCooldown=0;b.windTackFor=0;});
+}
+function startRace(watch=false){
+if(running)return;
+stopReplay();spectating=watch;boats[0].human=!spectating;
+if(finished)randomizeStartPositions();
+resetRace();
+boats.forEach(b=>{b.side=b.human?1:(windRandom()<.5?1:-1);b.startTack=b.side;});
+resetWindSequence();startAt=performance.now();last=startAt;running=true;recordRaceFrame();updateRaceButton();toast('レース開始！ 風の振れに注目');clearInterval(interval);interval=setInterval(()=>frame(performance.now()),50);draw();
+}
+function toggleSpectate(){
+if(!spectating){startRace(true);return;}
+clearInterval(interval);clearInterval(replayTimer);clearTimeout(showToastTimer);
+running=false;replaying=false;replayPaused=false;replayTrails=[];spectating=false;boats[0].human=true;
+$('toast').classList.remove('show');
+randomizeStartPositions();resetRace();resetWindSequence();updateWind();updateRaceButton();draw();
+}
 function updateRaceButton(){$('replay').hidden=!(finished||replaying)||raceFrames.length<2;$('replay').textContent=replaying?'再生終了':'リプレイ ×4';
 for(const id of ['replayBack','replayPause','replayForward'])$(id).hidden=!replaying;
 $('replayPause').textContent=replayPaused?'再開':'一時停止';
 const boat=boats[0],maneuver=boat.leg==='downwind'?'ジャイブ':'タック';
 const assisted=Boolean(boat.markRoute);
 const starboardHold=boat.leg==='downwind'&&(t<boat.jibeAvailableAt||boat.y<markApproach.y);
-$('spectate').disabled=running;
-$('spectate').textContent=running&&spectating?'閲覧中…':'閲覧モード';
+$('spectate').disabled=running&&!spectating;
+$('spectate').textContent=spectating?'閲覧中止':'閲覧モード';
 $('tack').disabled=running&&(spectating||boat.turning||assisted||starboardHold||boat.finishAssist);
 $('tack').textContent=(!running||spectating)?'レース開始':boat.turning?maneuver+'中…':assisted?'マークへ自動操舵中…':boat.finishAssist?'フィニッシュへ自動操舵中…':starboardHold?'スターボードで帆走中…':maneuver;
 }
@@ -639,6 +657,6 @@ draw();
 $('replayBack').addEventListener('click',()=>seekReplay(-replaySkipSeconds));
 $('replayPause').addEventListener('click',toggleReplayPause);
 $('replayForward').addEventListener('click',()=>seekReplay(replaySkipSeconds));
-$('replay').addEventListener('click',()=>{if(replaying)stopReplay();else startReplay();});$('tack').addEventListener('click',raceAction);$('spectate').addEventListener('click',()=>startRace(true));window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)raceAction()}});randomizeStartPositions();resetWindSequence();updateWind();fit();
+$('replay').addEventListener('click',()=>{if(replaying)stopReplay();else startReplay();});$('tack').addEventListener('click',raceAction);$('spectate').addEventListener('click',toggleSpectate);window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)raceAction()}});randomizeStartPositions();resetWindSequence();updateWind();fit();
 })();
 </script></body></html>
